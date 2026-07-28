@@ -1,0 +1,10 @@
+printer,job_id,filename,status,start_time,end_time,total_duration_min,print_duration_min,filament_used_g,notes
+K1MAX4TELAMON,00016E,TAPA BOTON.STL_PETG_1h18m33s.gcode,completed,2026-07-01T09:23:22-06:00,2026-07-01T10:44:45-06:00,81.39,78.96,11671.81,
+K1MAX4TELAMON,00016D,ENCINTADO con perno 5.0_PETG_2h13m.gcode,completed,2026-07-01T06:51:40-06:00,2026-07-01T09:17:25-06:00,145.75,141.82,14655.05,
+K1MAX9TELAMON,0000CE,test.gcode,completed,2026-07-01T17:18:45-06:00,2026-07-01T17:31:55-06:00,13.16,11.11,1619.85,
+K1MAX9TELAMON,0000CD,test.gcode,completed,2026-07-01T17:00:12-06:00,2026-07-01T17:17:23-06:00,17.17,14.84,1351.86,
+K1MAX9TELAMON,0000CC,test.gcode,completed,2026-07-01T15:24:36-06:00,2026-07-01T15:48:25-06:00,23.82,21.56,1614.12,
+K1MAX9TELAMON,0000CB,test.gcode,klippy_disconnect,2026-07-01T14:25:38-06:00,2026-07-01T14:32:29-06:00,6.86,0.0,0.0,time wasted = print_duration (failure status: klippy_disconnect)
+K1MAX9TELAMON,0000CA,test.gcode,cancelled,2026-07-01T14:08:06-06:00,2026-07-01T14:22:25-06:00,14.32,1.33,104.2,time wasted = print_duration (job cancelled before completion)
+K1MAX14TELAMON,000076,M-175193-C - M-175193-C-1.STL_PETG_1h41m48s.gcode,completed,2026-07-01T08:38:02-06:00,2026-07-01T10:26:18-06:00,108.27,106.48,10171.4,
+K1MAX14TELAMON,000075,M-175193-C - M-175193-C-1.STL_PETG_1h41m48s.gcode,cancelled,2026-07-01T08:22:36-06:00,2026-07-01T08:31:44-06:00,9.13,6.38,687.91,time wasted = print_duration (job cancelled before completion)

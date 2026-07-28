@@ -1,0 +1,12 @@
+printer,job_id,filename,status,start_time,end_time,total_duration_min,print_duration_min,filament_used_g,notes
+K1MAX9TELAMON,0000FC,Molex 31068-1011 Holder Electrico_PETG_1h4m.gcode,klippy_shutdown,2026-07-06T23:28:23-06:00,2026-07-06T23:30:38-06:00,2.26,0.0,0.0,time wasted = print_duration (failure status: klippy_shutdown)
+K1MAX9TELAMON,0000FB,M_34791-5141_A_PETG_4h17m.gcode,completed,2026-07-06T16:35:52-06:00,2026-07-06T20:56:41-06:00,260.83,259.09,26294.5,
+K1MAX9TELAMON,0000FA,PT1-2_PETG_27m54s.gcode,cancelled,2026-07-06T16:17:31-06:00,2026-07-06T16:22:46-06:00,5.25,3.52,354.34,time wasted = print_duration (job cancelled before completion)
+K1MAX9TELAMON,0000F9,PT1-2_PETG_27m54s.gcode,completed,2026-07-06T15:44:28-06:00,2026-07-06T16:16:37-06:00,32.15,29.16,2579.17,
+K1MAX9TELAMON,0000F8,E-350767-1-A_PETG_2h54m.gcode,completed,2026-07-06T12:27:45-06:00,2026-07-06T15:24:38-06:00,176.89,174.64,18725.25,
+K1MAX9TELAMON,0000F7,E-206523-0161-A_PETG_1h9m.gcode,cancelled,2026-07-06T12:17:58-06:00,2026-07-06T12:20:55-06:00,2.95,1.15,116.09,time wasted = print_duration (job cancelled before completion)
+K1MAX9TELAMON,0000F6,P_03-09-2171_PETG_1h18m.gcode,completed,2026-07-06T10:50:08-06:00,2026-07-06T12:15:43-06:00,85.59,82.52,9308.81,
+K1MAX9TELAMON,0000F5,PT1-2_PETG_27m54s.gcode,completed,2026-07-06T09:55:01-06:00,2026-07-06T10:27:03-06:00,32.04,29.59,2579.17,
+K1MAX9TELAMON,0000F4,leng 25mm estandar_TPU_1h14m.gcode,cancelled,2026-07-06T09:13:27-06:00,2026-07-06T09:36:23-06:00,22.95,21.03,1533.11,time wasted = print_duration (job cancelled before completion)
+K1MAX9TELAMON,0000F3,leng 25mm estandar_TPU_1h14m.gcode,klippy_shutdown,2026-07-06T08:41:37-06:00,2026-07-06T09:04:56-06:00,23.33,21.3,1560.44,time wasted = print_duration (failure status: klippy_shutdown)
+K1MAX9TELAMON,0000F2,leng 25mm estandar_TPU_1h14m.gcode,cancelled,2026-07-06T08:05:55-06:00,2026-07-06T08:35:14-06:00,29.33,27.84,2014.54,time wasted = print_duration (job cancelled before completion)

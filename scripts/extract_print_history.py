@@ -220,6 +220,26 @@ def sec_to_min(seconds):
     return round(seconds / 60.0, 2)
 
 
+def oldest_job_epoch(ip):
+    """Epoch of the earliest job Moonraker still has, or None if unknown/empty.
+
+    Moonraker rotates its history (roughly 2 weeks at this fleet's volume), so
+    a printer can be perfectly reachable and still have nothing on file for an
+    older date. That is NOT the same as "the printer sat idle that day", and
+    conflating the two invents fake idle time in the trend charts. Callers use
+    this to tell the two apart when backfilling.
+    """
+    url = f"http://{ip}:{MOONRAKER_PORT}/server/history/list?limit=1&order=asc"
+    try:
+        with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT_SEC) as resp:
+            jobs = json.loads(resp.read().decode("utf-8"))["result"]["jobs"]
+    except Exception:
+        return None
+    if not jobs:
+        return None
+    return jobs[0].get("start_time")
+
+
 def process_printer(hostname, ip, since_epoch, before_epoch, tz, log, fetch_fn=fetch_history):
     """
     Returns a dict:
@@ -496,6 +516,7 @@ def main():
     all_rows = []
     per_printer_summaries = {}
     unreachable = []
+    no_history = []
 
     for hostname, ip in printers:
         log(f"Querying {hostname} ({ip})...")
@@ -504,6 +525,20 @@ def main():
         all_rows.extend(result["rows"])
         if not result["reachable"]:
             unreachable.append(hostname)
+            continue
+
+        # Reachable but zero jobs: is this a genuinely idle day, or does
+        # Moonraker's rotated history simply not reach back this far? Only the
+        # first is real data; the second must not be recorded as idle time.
+        if not result["rows"] and not args.all:
+            oldest = oldest_job_epoch(ip)
+            if oldest is not None and oldest > before_epoch:
+                log(f"  [{hostname}] NO HISTORY this far back "
+                    f"(oldest job on file: {epoch_to_local_iso(oldest, tz)}) — "
+                    f"recorded as no-data, NOT as an idle day.")
+                result["reachable"] = False   # excluded from totals
+                result["no_history"] = True
+                no_history.append(hostname)
 
     # --- Reaching NO printer at all is a failure, not a quiet zero. ---
     # A header-only CSV is indistinguishable from "a real day with no jobs",
@@ -513,10 +548,22 @@ def main():
     if len(unreachable) == len(printers):
         log("!!! FATAL: 0/%d printers reachable — NOT writing any output file." % len(printers))
         log("!!! Every address in inventory.ini failed. The usual cause is a DHCP")
-        log("!!! reshuffle: re-verify with `nmap -n -Pn -T4 --open -p 22,80,7125 172.36.4.0/22`")
-        log("!!! and `arp -a -n | grep fc:ee:28`, then update inventory.ini.")
+        log("!!! reshuffle. Re-verify with an ARP sweep (NOT nmap — it produces false")
+        log("!!! negatives on this WiFi):")
+        log("!!!   xargs -P 100 -I{} ping -c1 -W300 {} < /tmp/ips >/dev/null 2>&1")
+        log("!!!   arp -a -n | grep fc:ee:28")
+        log("!!! then update inventory.ini.")
         print("FATAL: 0/%d printers reachable; inventory.ini is likely stale." % len(printers),
               file=sys.stderr)
+        sys.exit(1)
+
+    # Nobody had usable data: either down, or their history had rotated past
+    # this date. Writing a zero-row CSV here would read as a real idle day.
+    if len(unreachable) + len(no_history) == len(printers):
+        log("!!! FATAL: no printer has data for this window "
+            "(%d unreachable, %d with rotated-away history) — NOT writing any output."
+            % (len(unreachable), len(no_history)))
+        print("FATAL: no usable data for this window; nothing written.", file=sys.stderr)
         sys.exit(1)
 
     # A partially-degraded run still writes its data, but must not look clean.
@@ -524,6 +571,10 @@ def main():
         log("WARNING: %d/%d printers unreachable this run (%s) — figures below "
             "cover only the reachable ones."
             % (len(unreachable), len(printers), ", ".join(unreachable)))
+    if no_history:
+        log("WARNING: %d/%d printers have no history reaching this date (%s) — "
+            "excluded from totals rather than counted as idle."
+            % (len(no_history), len(printers), ", ".join(no_history)))
 
     # --- Write output files. Failure to write is the one thing that should
     # make this script exit non-zero (per the spec: degraded data is fine,
@@ -555,8 +606,9 @@ def main():
 
     log("=== Fleet-wide rollup ===")
     log(f"Scope: {'ALL-TIME (full history)' if args.all else 'Date: ' + date_str}")
-    log(f"Printers reachable: {len(printers) - len(unreachable)}/{len(printers)}"
-        + (f"  (unreachable: {', '.join(unreachable)})" if unreachable else ""))
+    log(f"Printers contributing data: {len(printers) - len(unreachable) - len(no_history)}/{len(printers)}"
+        + (f"  (unreachable: {', '.join(unreachable)})" if unreachable else "")
+        + (f"  (no history this far back: {', '.join(no_history)})" if no_history else ""))
     log(f"Completed: {total_completed}  Cancelled: {total_cancelled}  Failed: {total_failed}")
     log(f"Wasted machine time: {total_wasted} min ({round(total_wasted / 60.0, 2)} h)")
     log(f"Productive machine time: {total_productive} min ({round(total_productive / 60.0, 2)} h)")

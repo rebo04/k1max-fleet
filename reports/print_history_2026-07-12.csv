@@ -1,0 +1,2 @@
+printer,job_id,filename,status,start_time,end_time,total_duration_min,print_duration_min,filament_used_g,notes
+K1MAX6TELAMON,000017,ELECTOVALVULA_AIRTAC_PETG_47m53s.gcode,cancelled,2026-07-12T09:08:40-06:00,2026-07-12T09:16:49-06:00,8.15,5.49,789.84,time wasted = print_duration (job cancelled before completion)

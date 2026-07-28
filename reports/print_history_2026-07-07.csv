@@ -1,0 +1,5 @@
+printer,job_id,filename,status,start_time,end_time,total_duration_min,print_duration_min,filament_used_g,notes
+K1MAX9TELAMON,000100,M_34791-5141_A_PETG_4h17m.gcode,completed,2026-07-07T12:03:23-06:00,2026-07-07T16:26:01-06:00,262.64,260.88,26294.5,
+K1MAX9TELAMON,0000FF,M_6-1971773-2_PETG_1h33m.gcode,completed,2026-07-07T10:20:46-06:00,2026-07-07T12:01:30-06:00,100.73,98.01,8966.28,
+K1MAX9TELAMON,0000FE,PT1-2_PETG_27m54s.gcode,cancelled,2026-07-07T07:56:42-06:00,2026-07-07T08:05:31-06:00,8.81,6.08,629.9,time wasted = print_duration (job cancelled before completion)
+K1MAX9TELAMON,0000FD,PT1-2_PETG_27m54s.gcode,completed,2026-07-07T07:09:03-06:00,2026-07-07T07:41:28-06:00,32.43,29.59,2579.17,

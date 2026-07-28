@@ -184,9 +184,10 @@ def fetch_range(z):
     if len(unreachable) == len(printers):
         log(f"!!! FATAL: 0/{len(printers)} impresoras alcanzables — no se escribe ningún archivo.")
         log("!!! Todas las direcciones de inventory.ini fallaron. Causa habitual: el DHCP")
-        log("!!! movió el fleet. Re-verifica con:")
-        log("!!!   nmap -n -Pn -T4 --open -p 22,80,7125 172.36.4.0/22")
-        log("!!!   arp -a -n | grep fc:ee:28")
+        log("!!! movió el fleet. Re-verifica con un barrido ARP (NO con nmap — en esta")
+        log("!!! WiFi produce falsos negativos en masa):")
+        log("!!!   xargs -P 100 -I{} ping -c1 -W300 {} < /tmp/ips >/dev/null 2>&1")
+        log("!!!   arp -a -n | grep -i fc:ee:28")
         print(f"FATAL: 0/{len(printers)} impresoras alcanzables; inventory.ini está obsoleto.",
               file=sys.stderr)
         sys.exit(1)

@@ -1,0 +1,4 @@
+printer,job_id,filename,status,start_time,end_time,total_duration_min,print_duration_min,filament_used_g,notes
+K1MAX9TELAMON,00011A,E-03-09-1171-A.STL_PETG_1h27m30s.gcode,completed,2026-07-11T12:50:16-06:00,2026-07-11T14:24:53-06:00,94.61,91.95,11149.44,
+K1MAX9TELAMON,000119,E-3391018-A2.STL_PETG_1h22m18s.gcode,completed,2026-07-11T08:55:45-06:00,2026-07-11T10:25:13-06:00,89.46,87.01,10832.87,
+K1MAX9TELAMON,000118,Angulo-B.STL_PETG_1h19m58s.gcode,completed,2026-07-11T07:14:11-06:00,2026-07-11T08:38:37-06:00,84.42,81.4,11665.72,

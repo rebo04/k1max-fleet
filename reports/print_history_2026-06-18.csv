@@ -1,0 +1,48 @@
+printer,job_id,filename,status,start_time,end_time,total_duration_min,print_duration_min,filament_used_g,notes
+K1MAX1TELAMON,00006C,P-2272402-2-B_PETG_2h10m.gcode,completed,2026-06-18T21:07:05-06:00,2026-06-18T23:22:18-06:00,135.22,131.9,13012.35,
+K1MAX1TELAMON,00006B,P-2272402-2-B_PETG_2h10m.gcode,completed,2026-06-18T18:41:15-06:00,2026-06-18T20:56:28-06:00,135.22,131.89,13012.35,
+K1MAX1TELAMON,00006A,SwitchPcb_Holder 4.0.1.STL_PETG_26m8s.gcode,completed,2026-06-18T17:40:35-06:00,2026-06-18T18:10:37-06:00,30.02,26.39,1783.64,
+K1MAX1TELAMON,000069,M-deslizable-A.STL_PETG_1h52m57s.gcode,cancelled,2026-06-18T11:45:19-06:00,2026-06-18T13:00:42-06:00,75.38,72.07,8516.66,time wasted = print_duration (job cancelled before completion)
+K1MAX1TELAMON,000068,M-deslizable-A.STL_PETG_1h52m57s.gcode,cancelled,2026-06-18T10:42:14-06:00,2026-06-18T11:29:26-06:00,47.2,43.89,5200.16,time wasted = print_duration (job cancelled before completion)
+K1MAX1TELAMON,000067,Esquina Tester1_PETG_21m23s.gcode,completed,2026-06-18T10:04:09-06:00,2026-06-18T10:26:31-06:00,22.36,21.63,2869.92,
+K1MAX1TELAMON,000066,M-1-968700-1-B-1_PETG_1h47m.gcode,completed,2026-06-18T07:46:21-06:00,2026-06-18T09:38:22-06:00,112.02,110.65,10632.47,
+K1MAX1TELAMON,000065,M-1-968700-1-B-1_PETG_1h47m.gcode,klippy_disconnect,2026-06-18T07:38:21-06:00,2026-06-18T07:40:51-06:00,2.51,0.0,0.0,time wasted = print_duration (failure status: klippy_disconnect)
+K1MAX1TELAMON,000064,M-502380-0200-B-1_PETG_2h6m.gcode,completed,2026-06-18T00:06:22-06:00,2026-06-18T02:21:18-06:00,134.93,131.72,12356.82,
+K1MAX4TELAMON,000118,WhatsApp Image 2026-06-18 at 3.48.57 PM.jpegW75H100T3V4B0A0C0NS_PETG_1h50m.gcode,cancelled,2026-06-18T22:49:43-06:00,2026-06-18T22:56:48-06:00,7.08,6.56,493.0,time wasted = print_duration (job cancelled before completion)
+K1MAX4TELAMON,000117,P-2272402-2-B_PETG_2h10m.gcode,cancelled,2026-06-18T22:10:04-06:00,2026-06-18T22:45:46-06:00,35.7,33.31,3557.17,time wasted = print_duration (job cancelled before completion)
+K1MAX4TELAMON,000116,P-2272402-2-B_PETG_2h10m.gcode,cancelled,2026-06-18T21:09:13-06:00,2026-06-18T22:03:43-06:00,54.5,50.83,5415.05,time wasted = print_duration (job cancelled before completion)
+K1MAX4TELAMON,000115,P-2272402-2-B_PETG_2h10m.gcode,completed,2026-06-18T18:41:58-06:00,2026-06-18T20:58:25-06:00,136.46,131.88,13012.35,
+K1MAX4TELAMON,000114,M-deslizable-A.STL_PETG_1h52m57s.gcode,cancelled,2026-06-18T16:59:42-06:00,2026-06-18T17:18:47-06:00,19.08,11.58,1258.64,time wasted = print_duration (job cancelled before completion)
+K1MAX4TELAMON,000113,M-deslizable-A.STL_PETG_1h52m57s.gcode,cancelled,2026-06-18T16:36:59-06:00,2026-06-18T16:49:18-06:00,12.31,10.02,1066.93,time wasted = print_duration (job cancelled before completion)
+K1MAX4TELAMON,000112,M-deslizable-A.STL_PETG_1h52m57s.gcode,cancelled,2026-06-18T16:06:43-06:00,2026-06-18T16:29:50-06:00,23.12,18.73,2061.92,time wasted = print_duration (job cancelled before completion)
+K1MAX4TELAMON,000111,M-deslizable-A.STL_PETG_1h52m57s.gcode,cancelled,2026-06-18T11:45:49-06:00,2026-06-18T13:01:45-06:00,75.93,73.04,8637.76,time wasted = print_duration (job cancelled before completion)
+K1MAX4TELAMON,000110,M-deslizable-A.STL_PETG_1h52m57s.gcode,cancelled,2026-06-18T10:39:59-06:00,2026-06-18T11:29:13-06:00,49.23,47.35,5542.41,time wasted = print_duration (job cancelled before completion)
+K1MAX4TELAMON,00010F,Esquina Tester1_PETG_21m23s.gcode,completed,2026-06-18T10:11:30-06:00,2026-06-18T10:33:40-06:00,22.17,21.63,2869.92,
+K1MAX4TELAMON,00010E,Esquina Tester1_PETG_21m23s.gcode,completed,2026-06-18T09:43:21-06:00,2026-06-18T10:05:32-06:00,22.19,21.63,2869.92,
+K1MAX4TELAMON,00010D,M-175193-B-1_PETG_1h41m.gcode,completed,2026-06-18T07:49:09-06:00,2026-06-18T09:36:36-06:00,107.45,104.92,10209.94,
+K1MAX4TELAMON,00010C,M-175193-B-1_PETG_1h41m.gcode,cancelled,2026-06-18T07:41:48-06:00,2026-06-18T07:43:28-06:00,6.04,6.04,501.63,time wasted = print_duration (job cancelled before completion)
+K1MAX4TELAMON,00010B,M-175193-B-1_PETG_1h41m.gcode,klippy_disconnect,2026-06-18T07:33:43-06:00,2026-06-18T07:40:07-06:00,6.4,4.58,514.05,time wasted = print_duration (failure status: klippy_disconnect)
+K1MAX4TELAMON,00010A,M-505565-0401-A-1_PETG_2h5m.gcode,completed,2026-06-18T00:24:59-06:00,2026-06-18T02:37:50-06:00,132.86,131.01,12320.91,
+K1MAX4TELAMON,000109,M-505565-0401-A-1_PETG_2h5m.gcode,cancelled,2026-06-18T00:08:31-06:00,2026-06-18T00:18:48-06:00,10.29,7.59,739.28,time wasted = print_duration (job cancelled before completion)
+K1MAX9TELAMON,0000C9,M-1418775-2-B-1_PETG_2h1m.gcode,cancelled,2026-06-18T09:39:04-06:00,2026-06-18T11:28:52-06:00,109.79,107.09,14354.25,time wasted = print_duration (job cancelled before completion)
+K1MAX9TELAMON,0000C8,M-364198-124113270-3-D-1_PETG_1h56m.gcode,cancelled,2026-06-18T07:42:17-06:00,2026-06-18T09:09:24-06:00,102.63,102.63,12595.7,time wasted = print_duration (job cancelled before completion)
+K1MAX9TELAMON,0000C7,M-364198-124113270-3-D-1_PETG_1h56m.gcode,klippy_disconnect,2026-06-18T07:21:31-06:00,2026-06-18T07:40:11-06:00,18.67,15.79,2380.01,time wasted = print_duration (failure status: klippy_disconnect)
+K1MAX9TELAMON,0000C6,M-1418775-2-B-1_PETG_2h1m.gcode,completed,2026-06-18T00:11:37-06:00,2026-06-18T02:16:54-06:00,125.3,122.71,14992.97,
+K1MAX13TELAMON,000014,P-2272402-2-B_PETG_2h10m.gcode,completed,2026-06-18T21:09:56-06:00,2026-06-18T23:24:26-06:00,134.51,131.89,13012.35,
+K1MAX13TELAMON,000013,P-2272402-2-B_PETG_2h10m.gcode,completed,2026-06-18T18:42:49-06:00,2026-06-18T20:56:26-06:00,133.61,131.89,13012.35,
+K1MAX13TELAMON,000012,SwitchPcb_Holder 4.0.1.STL_PETG_26m8s.gcode,completed,2026-06-18T17:40:55-06:00,2026-06-18T18:10:19-06:00,29.4,26.4,1783.64,
+K1MAX13TELAMON,000011,Guarda Tijeras5.0.STL_PETG_1h37m8s.gcode,cancelled,2026-06-18T11:58:13-06:00,2026-06-18T13:02:55-06:00,64.7,62.25,8944.01,time wasted = print_duration (job cancelled before completion)
+K1MAX13TELAMON,000010,Guarda Tijeras5.0.STL_PETG_1h37m8s.gcode,cancelled,2026-06-18T10:12:01-06:00,2026-06-18T11:30:18-06:00,78.28,76.51,11047.15,time wasted = print_duration (job cancelled before completion)
+K1MAX13TELAMON,00000F,IZQUIERDA.STL_PETG_1h53m11s.gcode,completed,2026-06-18T08:03:19-06:00,2026-06-18T10:06:02-06:00,122.72,119.96,9425.0,
+K1MAX13TELAMON,00000E,IZQUIERDA.STL_PETG_1h53m11s.gcode,cancelled,2026-06-18T07:42:06-06:00,2026-06-18T07:47:49-06:00,6.01,6.01,163.93,time wasted = print_duration (job cancelled before completion)
+K1MAX13TELAMON,00000D,IZQUIERDA.STL_PETG_1h53m11s.gcode,klippy_disconnect,2026-06-18T07:34:31-06:00,2026-06-18T07:40:16-06:00,5.76,3.88,300.88,time wasted = print_duration (failure status: klippy_disconnect)
+K1MAX14TELAMON,000016,P-2272402-2-B.STL_PETG_1h24m38s.gcode,cancelled,2026-06-18T21:09:46-06:00,2026-06-18T22:04:38-06:00,54.88,52.61,5365.43,time wasted = print_duration (job cancelled before completion)
+K1MAX14TELAMON,000015,P-2272402-2-B.STL_PETG_1h24m38s.gcode,completed,2026-06-18T18:53:40-06:00,2026-06-18T20:23:27-06:00,89.79,87.03,8288.5,
+K1MAX14TELAMON,000014,P-2272402-2-B.STL_PETG_1h24m38s.gcode,cancelled,2026-06-18T12:32:11-06:00,2026-06-18T13:03:14-06:00,31.05,28.72,3142.78,time wasted = print_duration (job cancelled before completion)
+K1MAX14TELAMON,000013,P-2272402-2-B.STL_PETG_1h24m38s.gcode,cancelled,2026-06-18T11:20:50-06:00,2026-06-18T12:24:55-06:00,64.09,62.09,6266.14,time wasted = print_duration (job cancelled before completion)
+K1MAX14TELAMON,000012,P-2272402-2-B.STL_PETG_1h24m38s.gcode,cancelled,2026-06-18T10:53:07-06:00,2026-06-18T11:15:02-06:00,21.92,20.47,2315.61,time wasted = print_duration (job cancelled before completion)
+K1MAX14TELAMON,000011,M-deslizable-A.STL_PETG_1h52m57s.gcode,cancelled,2026-06-18T10:44:20-06:00,2026-06-18T10:47:23-06:00,3.04,0.72,52.56,time wasted = print_duration (job cancelled before completion)
+K1MAX14TELAMON,000010,IZQUIERDA.STL_PETG_1h53m11s.gcode,completed,2026-06-18T07:58:34-06:00,2026-06-18T10:01:12-06:00,122.64,120.01,9440.0,
+K1MAX14TELAMON,00000F,IZQUIERDA.STL_PETG_1h53m11s.gcode,cancelled,2026-06-18T07:42:07-06:00,2026-06-18T07:47:01-06:00,5.18,5.18,133.68,time wasted = print_duration (job cancelled before completion)
+K1MAX14TELAMON,00000E,IZQUIERDA.STL_PETG_1h53m11s.gcode,klippy_disconnect,2026-06-18T07:34:50-06:00,2026-06-18T07:40:16-06:00,5.43,3.12,236.14,time wasted = print_duration (failure status: klippy_disconnect)
+K1MAX14TELAMON,00000D,M-ATLCPB-21B-2AY-B-1_PETG_2h26m.gcode,completed,2026-06-18T00:24:10-06:00,2026-06-18T03:00:23-06:00,156.22,154.28,15688.56,

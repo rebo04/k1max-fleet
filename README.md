@@ -26,30 +26,44 @@ run one command across all printers instead of SSH-ing into each one by hand.
 - Klipper/Moonraker init scripts: `/etc/init.d/S55klipper_service`, `/etc/init.d/S56moonraker_service`.
 - Print/log data lives under `/usr/data/printer_data/` (config, logs, gcode_files, etc.).
 
-## Printers covered (4 of 11, as of 2026-07-28)
+## Printers covered (9 of 13, as of 2026-07-28)
 
-**On the network and fully working:** K1MAX1, K1MAX2, K1MAX7, K1MAX10.
+**Working — SSH key + live Moonraker on all of them:**
+K1MAX1, 2, 4, 6, 7, 9, 10, 13, 14.
 
-**Absent:** K1MAX3, 4, 5, 6, 8, 9, 11, 13, 14 — powered off or on another VLAN.
-Not a config problem: a sweep of all 1024 addresses in `172.36.4.0/22` found only
-4 devices with the Creality MAC OUI (`fc:ee:28`), and they are the 4 above.
-K1MAX12 is physically dead.
+**Absent from the network:** K1MAX3, 5, 8, 11. Nothing with the Creality MAC OUI
+(`fc:ee:28`) answers ARP anywhere in `172.36.4.0/22`. CrealityPrint still lists
+three stale entries for them (`172.36.6.224`, `172.36.7.198`, `172.36.6.174`) —
+those addresses are dead. K1MAX12 is physically dead.
 
 ### IPs move — this is the fleet's defining quirk
 
 Shop-floor DHCP has reshuffled every address at least twice (June, then again
 before 2026-07-28). **Never hardcode an IP anywhere.** `inventory.ini` is the
-single source of truth; the report scripts read it through
-`scripts/fleet_inventory.py`. Ignoring this is what broke the reports for 42 days
-(see `reports/corridas-rotas-2026-06-16_2026-07-12/LEEME.md`).
+single source of truth; all four report scripts read it through
+`scripts/fleet_inventory.py`. Ignoring this is what broke the reports for 42 days.
 
-To re-find the fleet after the next reshuffle:
+### Re-finding the fleet: use ARP, NOT nmap
+
+**An nmap sweep of this subnet lies.** On 2026-07-28 a scan with
+`--host-timeout 20s --max-retries 1` reported "no ports open" for five printers
+that were online and actively printing — the shop WiFi is slow enough that
+aggressive timeouts produce mass false negatives. It cost an entire wrong
+diagnosis ("only 4 printers exist"). ARP works at layer 2 and doesn't depend on
+the printer completing a TCP handshake in time:
 
 ```bash
-nmap -n -Pn -T4 --open -p 22,80,7125 172.36.4.0/22   # ~6 min
-curl -s http://<ip>:7125/printer/info                 # returns the hostname
-arp -a -n | grep fc:ee:28                             # Creality OUI
+for i in 4 5 6 7; do for j in $(seq 0 255); do echo "172.36.$i.$j"; done; done > /tmp/ips
+xargs -P 100 -I{} ping -c1 -W300 {} < /tmp/ips >/dev/null 2>&1   # ~1 min
+arp -a -n | grep -i fc:ee:28                                      # Creality OUI
+curl -s http://<ip>:7125/printer/info                             # which printer it is
 ```
+
+Use bounded parallelism (`xargs -P 100`). Backgrounding all 1024 pings at once
+with `&` overwhelms the shell and never finishes.
+
+CrealityPrint's Device tab is also a fast cross-check — it shows every printer it
+can see with its current IP, and it caught printers this scan had missed.
 
 Then edit `inventory.ini` — nothing else needs to change.
 
@@ -108,12 +122,21 @@ write a header-only CSV and exit 0, which is indistinguishable from a real day w
 no printing — that is why 42 days of breakage went unnoticed. A partially degraded
 run still writes its data but logs a visible `WARNING`.
 
+**"No history" is not "idle".** Moonraker rotates its job history, so a printer can
+be perfectly reachable and still have nothing on file for an older date. Counting
+that as a zero-production day invents fake idle time. When backfilling, the script
+checks each printer's oldest job and records "no history this far back" separately,
+excluding it from the totals instead of averaging it in as an idle machine.
+
 ## Known quirks
 
-- **Moonraker's init script can vanish.** On 2026-07-26 a Mainsail auto-update
-  rollback removed `/etc/init.d/S56moonraker_service` from K1MAX1, leaving Klipper
-  running (printer usable from the touchscreen) but no API at all — invisible to
-  reporting. Fix is to copy the script from a healthy printer:
+- **Moonraker's init script can vanish — it hit four printers at once.** Around
+  2026-07-25/26 a Mainsail auto-update rollback removed
+  `/etc/init.d/S56moonraker_service` from K1MAX1, K1MAX4, K1MAX13 and K1MAX14,
+  leaving Klipper running (printers usable from the touchscreen, and visible in
+  CrealityPrint) but with no API at all — completely invisible to reporting. If a
+  printer shows up in CrealityPrint but not in the reports, check this first.
+  Fix is to copy the script from a healthy printer:
   ```bash
   ssh root@<healthy-ip> 'cat /etc/init.d/S56moonraker_service' > /tmp/s56
   cat /tmp/s56 | ssh root@<broken-ip> 'cat > /etc/init.d/S56moonraker_service && chmod 755 $_'
@@ -124,9 +147,9 @@ run still writes its data but logs a visible `WARNING`.
 - **Printer clocks run on UTC+8** (Creality factory default), so log timestamps look
   ~14 h ahead of shop-floor time. Harmless: the history API returns Unix epoch, which
   is correct, and the scripts convert to `America/Mexico_City` themselves.
-- **Moonraker history rotates.** Only ~70–240 jobs are retained per printer (roughly
-  2 weeks at current volume). Backfilling further back than that is not possible —
-  which is why the June gap is permanent.
+- **Moonraker history rotates**, but retention varies a lot per printer — from
+  ~2 weeks (K1MAX7) to over 2 months (K1MAX4 reaches back to 2026-05-19). Check
+  before assuming data is gone: `curl -s 'http://<ip>:7125/server/history/list?limit=1&order=asc'`.
 - K1MAX5 and K1MAX11 showed intermittent WiFi packet loss / SSH banner timeouts during
   setup. If a playbook run fails on just those two, it's almost certainly network
   flakiness on the shop floor — retry rather than assuming the SSH config broke.

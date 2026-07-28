@@ -1,6 +1,13 @@
 printer,job_id,filename,status,start_time,end_time,total_duration_min,print_duration_min,filament_used_g,notes
 K1MAX1TELAMON,0000DC,Palanca Liberador de tencion.STL_PETG_33m11s.gcode,completed,2026-07-18T10:04:35-06:00,2026-07-18T10:42:20-06:00,37.76,33.92,2421.43,
 K1MAX2TELAMON,000016,Palanca Liberador de tension_PETG_33m11s.gcode,completed,2026-07-18T10:08:16-06:00,2026-07-18T11:15:29-06:00,67.21,64.21,2421.43,
+K1MAX4TELAMON,00018C,Palanca Liberador de tension_PETG_33m11s.gcode,completed,2026-07-18T10:06:38-06:00,2026-07-18T10:43:11-06:00,36.55,33.91,2421.43,
+K1MAX4TELAMON,00018B,Encintado clip rectangular Maverick modificadote.STL_PETG_38m11s.gcode,completed,2026-07-18T08:54:57-06:00,2026-07-18T09:38:20-06:00,43.38,40.04,4935.92,
+K1MAX6TELAMON,000041,Palanca Liberador de tension_PETG_33m11s.gcode,completed,2026-07-18T10:07:42-06:00,2026-07-18T11:14:21-06:00,66.65,63.98,2421.43,
 K1MAX7TELAMON,00000B,Palanca Liberador de tension_PETG_33m11s.gcode,completed,2026-07-18T10:06:02-06:00,2026-07-18T11:12:09-06:00,66.12,63.15,2421.43,
+K1MAX9TELAMON,000151,leng 12.5mm.STL_TPU_1h10m44s.gcode,completed,2026-07-18T11:37:16-06:00,2026-07-18T13:10:05-06:00,92.83,71.69,4004.9,
+K1MAX9TELAMON,000150,leng 25.4mm barcode.STL_TPU_50m34s.gcode,completed,2026-07-18T10:16:51-06:00,2026-07-18T11:25:37-06:00,68.77,51.74,2799.15,
+K1MAX9TELAMON,00014F,leng 25.4mm barcode.STL_TPU_50m34s.gcode,completed,2026-07-18T08:33:12-06:00,2026-07-18T09:40:55-06:00,67.72,51.74,2799.15,
 K1MAX10TELAMON,00003A,Palanca Liberador de tencion.STL_PETG_33m11s.gcode,completed,2026-07-18T10:16:23-06:00,2026-07-18T10:53:36-06:00,37.21,34.12,2424.43,
 K1MAX10TELAMON,000039,Encintado clip rectangular Maverick modificadote.STL_PETG_38m10s.gcode,cancelled,2026-07-18T08:32:08-06:00,2026-07-18T08:51:13-06:00,19.08,15.87,2241.57,time wasted = print_duration (job cancelled before completion)
+K1MAX14TELAMON,00008C,ENCINTADO clip blanco grande 2.STL_PETG_26m17s.gcode,completed,2026-07-18T09:51:59-06:00,2026-07-18T10:22:23-06:00,30.41,27.58,3172.29,
