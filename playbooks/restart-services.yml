@@ -1,0 +1,18 @@
+---
+# Restarts Klipper and Moonraker on every printer in the fleet.
+# WARNING: this interrupts any print currently running on the targeted printers.
+# Uses `raw` because these printers run Python 3.8.2, older than the 3.9+ that
+# modern ansible-core requires for normal modules.
+# Usage:            ansible-playbook playbooks/restart-services.yml
+# Single printer:   ansible-playbook playbooks/restart-services.yml -l K1MAX2TELAMON
+- name: Restart Klipper + Moonraker
+  hosts: k1max
+  gather_facts: false
+  tasks:
+    - name: Restart Klipper
+      ansible.builtin.raw: /etc/init.d/S55klipper_service restart
+      changed_when: true
+
+    - name: Restart Moonraker
+      ansible.builtin.raw: /etc/init.d/S56moonraker_service restart
+      changed_when: true

@@ -1,0 +1,33 @@
+---
+- name: Corrupt all gcode files in history on all K1 Max printers
+  hosts: k1max
+  gather_facts: false
+
+  tasks:
+    - name: List and corrupt all gcode files via Moonraker
+      ansible.builtin.raw: |
+        FILES=$(curl -s "http://localhost:7125/server/files/list?root=gcodes" \
+          | python3 -c "
+        import sys, json
+        data = json.load(sys.stdin)
+        files = data.get('result', [])
+        for f in files:
+            print(f['path'])
+        ")
+
+        if [ -z "$FILES" ]; then
+          echo "No gcode files found."
+          exit 0
+        fi
+
+        COUNT=0
+        while IFS= read -r FILEPATH; do
+          FULLPATH="/usr/data/printer_data/gcodes/${FILEPATH}"
+          if [ -f "$FULLPATH" ]; then
+            printf '\x00\x00\x00CORRUPTED\x00\x00\x00' > "$FULLPATH"
+            COUNT=$((COUNT + 1))
+            echo "Corrupted: $FILEPATH"
+          fi
+        done <<< "$FILES"
+
+        echo "Done — $COUNT file(s) corrupted."

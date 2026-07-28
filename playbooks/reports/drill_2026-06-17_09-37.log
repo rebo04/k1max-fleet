@@ -1,0 +1,6 @@
+K1MAX1TELAMON: failures=[z_offset, flow_rate, ext_temp] flow=44% z=0.40mm temp=204C fan_off=False
+K1MAX2TELAMON: failures=[z_offset, ext_temp, fan_off] flow=-% z=0.35mm temp=198C fan_off=True
+K1MAX3TELAMON: failures=[z_offset, flow_rate, fan_off] flow=29% z=0.40mm temp=-C fan_off=True
+K1MAX4TELAMON: failures=[fan_off, z_offset, flow_rate] flow=26% z=0.25mm temp=-C fan_off=True
+K1MAX5TELAMON: failures=[flow_rate, ext_temp, z_offset] flow=36% z=0.35mm temp=202C fan_off=False
+K1MAX6TELAMON: failures=[fan_off, ext_temp, z_offset] flow=-% z=0.15mm temp=206C fan_off=True

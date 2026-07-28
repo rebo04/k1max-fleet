@@ -1,0 +1,37 @@
+---
+# Pulls klippy.log and moonraker.log from every printer into ./logs/<hostname>/
+# `fetch` needs a module-compatible Python on the remote (these printers only have
+# 3.8.2, older than ansible-core's 3.9+ requirement), so instead we `raw cat` the
+# file remotely and write the captured text locally via a delegated task.
+# Usage: ansible-playbook playbooks/pull-logs.yml
+- name: Pull logs from all K1 Max printers
+  hosts: k1max
+  gather_facts: false
+  tasks:
+    - name: Ensure local log dir exists
+      ansible.builtin.file:
+        path: "../logs/{{ inventory_hostname }}"
+        state: directory
+      delegate_to: localhost
+
+    - name: Read klippy.log
+      ansible.builtin.raw: cat /usr/data/printer_data/logs/klippy.log
+      register: klippy_log
+      changed_when: false
+
+    - name: Save klippy.log locally
+      ansible.builtin.copy:
+        content: "{{ klippy_log.stdout }}"
+        dest: "../logs/{{ inventory_hostname }}/klippy.log"
+      delegate_to: localhost
+
+    - name: Read moonraker.log
+      ansible.builtin.raw: cat /usr/data/printer_data/logs/moonraker.log
+      register: moonraker_log
+      changed_when: false
+
+    - name: Save moonraker.log locally
+      ansible.builtin.copy:
+        content: "{{ moonraker_log.stdout }}"
+        dest: "../logs/{{ inventory_hostname }}/moonraker.log"
+      delegate_to: localhost

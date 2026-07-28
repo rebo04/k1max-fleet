@@ -1,0 +1,16 @@
+---
+# Operator Training — Drill Reset
+# Run this after the drill to restore all printers to safe defaults.
+# Note: extruder resets to 220°C (PLA). If printing a different material, adjust TARGET manually.
+- name: Reset all printers after fault drill
+  hosts: k1max
+  gather_facts: false
+
+  tasks:
+    - name: Reset all parameters to defaults
+      ansible.builtin.raw: |
+        API="http://127.0.0.1:7125/printer/gcode/script"
+        curl -X POST "$API" -H "Content-Type: application/json" -d '{"script":"M221 S100"}'
+        curl -X POST "$API" -H "Content-Type: application/json" -d '{"script":"M106 S255"}'
+        curl -X POST "$API" -H "Content-Type: application/json" -d '{"script":"SET_GCODE_OFFSET Z=0"}'
+        curl -X POST "$API" -H "Content-Type: application/json" -d '{"script":"SET_HEATER_TEMPERATURE HEATER=extruder TARGET=220"}'

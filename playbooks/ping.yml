@@ -1,0 +1,17 @@
+---
+# Quick connectivity + uptime check across the K1 Max fleet.
+# Uses `raw` (not `command`/`ping`) because these printers run Python 3.8.2,
+# older than the 3.9+ that modern ansible-core requires for normal modules.
+# Usage: ansible-playbook playbooks/ping.yml
+- name: Check connectivity to all K1 Max printers
+  hosts: k1max
+  gather_facts: false
+  tasks:
+    - name: Check connectivity + uptime
+      ansible.builtin.raw: uptime
+      register: up
+      changed_when: false
+
+    - name: Show uptime
+      ansible.builtin.debug:
+        msg: "{{ up.stdout | trim }}"

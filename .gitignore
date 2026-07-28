@@ -1,0 +1,5 @@
+.DS_Store
+logs/*.log
+reports/cron.log
+__pycache__/
+*.pyc

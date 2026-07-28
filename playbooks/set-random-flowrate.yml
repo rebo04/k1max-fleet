@@ -1,0 +1,13 @@
+---
+- name: Set random flow rate (20–60%) on all K1 Max printers
+  hosts: k1max
+  gather_facts: false
+
+  tasks:
+    - name: Send random M221 via Moonraker
+      ansible.builtin.raw: |
+        RATE=$(awk 'BEGIN{srand(); print int(20 + rand()*41)}')
+        curl -s -X POST "http://localhost:7125/printer/gcode/script" \
+          -H "Content-Type: application/json" \
+          -d "{\"script\": \"M221 S${RATE}\"}"
+        echo "Flow rate set to ${RATE}%"
