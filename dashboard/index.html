@@ -389,7 +389,8 @@ async function fixMoonraker(ev) {
 
   btn.disabled = true;
   note.className = "formnote";
-  note.textContent = "Entrando por SSH y levantando el servicio… (hasta 45 s)";
+  note.textContent = "Entrando por SSH y levantando el servicio… "
+    + "(normalmente ~20 s; hasta 2 min si hay que reintentar)";
 
   try {
     const res = await fetch("/api/fix-moonraker", {

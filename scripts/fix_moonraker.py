@@ -53,8 +53,9 @@ INIT_SCRIPT_DEST = "/etc/init.d/S56moonraker_service"
 MOONRAKER_PORT = 7125
 
 SSH_TIMEOUT = 25
-PORT_WAIT_SEC = 45      # startup blocks the event loop ~7 s; be generous
-PORT_POLL_SEC = 3
+PORT_WAIT_SEC = 30      # startup takes ~15-20 s in practice; 30 leaves margin
+PORT_POLL_SEC = 3       # without making a dead attempt cost a whole minute
+START_ATTEMPTS = 3      # a fresh Moonraker is occasionally SIGTERMed on boot
 
 _IP_RE = re.compile(r"^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}"
                     r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$")
@@ -238,24 +239,56 @@ def fix(ip, key=None, log=None):
     else:
         note("El init script existe.")
 
-    # 3. Clear any half-dead process, then start. Never `restart` — on this
-    #    firmware it stops without relaunching.
-    run_ssh(ip, key, f"{INIT_SCRIPT_DEST} stop")
-    note("Arrancando el servicio…")
-    ok, out = run_ssh(ip, key, f"{INIT_SCRIPT_DEST} start")
-    if not ok:
-        return {"ok": False, "ip": ip, "hostname": None, "steps": steps,
-                "error": f"El arranque falló: {out[:200]}", "already_ok": False}
+    # 3. Start it, and be willing to try more than once.
+    #
+    # Two things make a single `start` unreliable here:
+    #  - A stale /var/run/moonraker.pid survives a crash. The init script's
+    #    `stop` then fails with "No such process", exits 1 and leaves the file
+    #    behind, which confuses the next start. So the pidfile is cleared when
+    #    no process actually matches it.
+    #  - A freshly started Moonraker is sometimes SIGTERMed within ~100 ms
+    #    (seen on K1MAX4 on 2026-07-28; the firmware has its own supervisors
+    #    poking at services). Retrying simply works.
+    #
+    # Never `restart` — on this firmware it stops without relaunching.
+    last_detail = ""
+    for attempt in range(1, START_ATTEMPTS + 1):
+        running, _ = run_ssh(ip, key, 'pgrep -f moonraker.py >/dev/null')
+        if running:
+            note("Ya hay un proceso; deteniéndolo para arrancar limpio…")
+            run_ssh(ip, key, f"{INIT_SCRIPT_DEST} stop")
+            time.sleep(2)
+        else:
+            # No process, so any pidfile left over is stale and only gets in
+            # the way. Removing it is safe precisely because nothing matches it.
+            run_ssh(ip, key, "rm -f /var/run/moonraker.pid")
 
-    # 4. Trust the port, not the exit code.
-    note(f"Esperando a que abra el puerto {MOONRAKER_PORT} (tarda ~15 s)…")
-    host = wait_for_port(ip)
+        note(f"Arrancando el servicio… (intento {attempt} de {START_ATTEMPTS})")
+        ok, out = run_ssh(ip, key, f"{INIT_SCRIPT_DEST} start")
+        if not ok:
+            last_detail = f"el arranque devolvió error: {out[:160]}"
+            continue
+
+        # 4. Trust the port, not the exit code.
+        note(f"Esperando a que abra el puerto {MOONRAKER_PORT} (tarda ~15-20 s)…")
+        host = wait_for_port(ip)
+        if host:
+            break
+
+        alive, _ = run_ssh(ip, key, 'pgrep -f moonraker.py >/dev/null')
+        last_detail = ("el proceso murió tras arrancar" if not alive
+                       else "arrancó pero no abrió el puerto a tiempo")
+        note(f"No respondió: {last_detail}.")
+    else:
+        host = None
+
     if not host:
         tail_ok, tail = run_ssh(
             ip, key, "tail -6 /usr/data/printer_data/logs/moonraker.log 2>/dev/null")
         return {"ok": False, "ip": ip, "hostname": None, "steps": steps,
-                "error": ("Arrancó pero no abrió el puerto 7125 a tiempo. "
-                          "Últimas líneas del log:\n" + (tail if tail_ok else "(sin log)")),
+                "error": (f"No se pudo levantar Moonraker tras {START_ATTEMPTS} "
+                          f"intentos ({last_detail}). Últimas líneas del log:\n"
+                          + (tail if tail_ok else "(sin log)")),
                 "already_ok": False}
 
     note(f"Listo — Moonraker responde: {host}.")
