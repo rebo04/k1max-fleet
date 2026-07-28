@@ -146,6 +146,45 @@ per day, outcomes per printer, wasted hours per printer, and the ten files that
 cost the most time. Range filter (7/30/90/all), a table view of the same numbers,
 and CSV export.
 
+### Moonraker falls over — the server fixes it by itself
+
+This is the fleet's most expensive failure because it hides: Klipper keeps
+running, so the printer goes on printing and still shows in CrealityPrint, while
+its API is gone and it silently disappears from every report. Four printers sat
+like that for days in July 2026.
+
+The dashboard now repairs it automatically. When a printer stops responding, the
+server SSHes in, reinstalls `/etc/init.d/S56moonraker_service` if an update
+deleted it, starts the service, and waits for port 7125 to actually answer — all
+in the background, so the page never blocks. You do nothing; the card goes green
+on the next 20-second poll and says it was repaired automatically.
+
+**A running print is not interrupted.** Klipper owns the print as a separate
+process; Moonraker is only the API in front of it and reconnects to the job when
+it comes back. Verified on a printer at 47% — it finished the job untouched.
+
+Guards: one attempt at a time per printer, 5 minutes between attempts, and it
+stops retrying after 3 consecutive failures so a printer that is genuinely gone
+(wrong IP, powered off) is not hammered forever. A manual repair clears that
+back-off. Only addresses already in `inventory.ini` can be targeted — the page is
+open to anyone on the shop LAN, so it must not become a way to SSH into arbitrary
+hosts.
+
+There is also a **⚕ Reparar Moonraker** button on a down card for when you want to
+force it, and a standalone script:
+
+```bash
+python3 scripts/fix_moonraker.py 172.36.6.11   # one printer
+python3 scripts/fix_moonraker.py --all         # check/repair the whole fleet
+```
+
+Disable the automatic behaviour with `python3 dashboard/server.py --no-auto-fix`.
+
+**Requirements:** the SSH key at `~/.ssh/id_rsa_k1max` (or point `K1MAX_SSH_KEY`
+at it) and an `ssh` binary on the machine running the server. Without the key the
+dashboard still works — it just cannot repair, and says so at startup. On Windows,
+enable *Settings → Apps → Optional Features → OpenSSH Client*.
+
 ### When a printer's IP changes
 
 DHCP moves these printers every few weeks, so the dashboard is built around

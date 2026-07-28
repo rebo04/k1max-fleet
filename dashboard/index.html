@@ -283,6 +283,29 @@ function stateVisual(p) {
   }
 }
 
+/** What the server's automatic repair is doing about this printer. */
+function autofixHTML(p) {
+  const a = p.autofix;
+  if (!a) return "";
+  if (a.running) {
+    return `<div class="formnote" style="margin:0 0 8px">
+      ⏳ El servidor está intentando levantar Moonraker solo…</div>`;
+  }
+  const r = a.last_result;
+  if (!r) return "";
+  const when = new Date(r.at * 1000).toLocaleTimeString("es-MX");
+  if (r.ok) {
+    return `<div class="formnote ok" style="margin:0 0 8px">
+      ✓ Reparada automáticamente a las ${esc(when)}. Si sigue en rojo,
+      espera al siguiente refresco.</div>`;
+  }
+  const gaveUp = a.given_up
+    ? " El servidor dejó de reintentar — corrige la IP o revísala físicamente."
+    : ` Reintentando (intento ${a.failures}).`;
+  return `<div class="formnote bad" style="margin:0 0 8px">
+    Auto-reparación fallida ${esc(when)}: ${esc(r.error || "sin detalle")}.${esc(gaveUp)}</div>`;
+}
+
 function renderCards() {
   const box = $("#cards");
   if (!state.fleet) return;
@@ -307,6 +330,15 @@ function renderCards() {
             <button type="submit" class="primary">Guardar</button>
           </form>
           <div class="formnote" data-note="${esc(p.name)}"></div>
+          <div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border)">
+            <div class="why" style="margin:0 0 7px">
+              ¿La IP es correcta? Entonces se le cayó Moonraker —
+              la impresora sigue imprimiendo pero perdió su API.</div>
+            ${autofixHTML(p)}
+            <button class="fixmoon" data-ip="${esc(p.ip)}" data-name="${esc(p.name)}">
+              ⚕ Reparar Moonraker en ${esc(p.ip)}</button>
+            <div class="formnote" data-fixnote="${esc(p.name)}"></div>
+          </div>
         </div></div>`;
     }
 
@@ -338,12 +370,53 @@ function renderCards() {
   }).join("");
 
   box.querySelectorAll(".ipform").forEach((f) => f.addEventListener("submit", submitIp));
+  box.querySelectorAll(".fixmoon").forEach((b) => b.addEventListener("click", fixMoonraker));
   box.querySelectorAll(".editip").forEach((b) => b.addEventListener("click", (ev) => {
     const name = ev.currentTarget.dataset.for;
     const boxEl = document.querySelector(`[data-editbox="${CSS.escape(name)}"]`);
     boxEl.hidden = !boxEl.hidden;
     if (!boxEl.hidden) boxEl.querySelector("input").focus();
   }));
+}
+
+/** Bring Moonraker back up over SSH. Klipper is untouched, so a running
+    print keeps going — verified on a printer mid-job. */
+async function fixMoonraker(ev) {
+  const btn = ev.currentTarget;
+  const ip = btn.dataset.ip;
+  const name = btn.dataset.name;
+  const note = document.querySelector(`[data-fixnote="${CSS.escape(name)}"]`);
+
+  btn.disabled = true;
+  note.className = "formnote";
+  note.textContent = "Entrando por SSH y levantando el servicio… (hasta 45 s)";
+
+  try {
+    const res = await fetch("/api/fix-moonraker", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ip }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Error desconocido");
+
+    if (data.ok) {
+      note.className = "formnote ok";
+      note.innerHTML = `✓ ${esc(data.hostname || name)} respondiendo otra vez.<br>`
+        + data.steps.map((s) => "· " + esc(s)).join("<br>");
+      setTimeout(() => { loadFleet(); loadHistory(true); }, 1200);
+    } else {
+      note.className = "formnote bad";
+      note.innerHTML = esc(data.error || "No se pudo reparar")
+        + (data.steps && data.steps.length
+            ? "<br>" + data.steps.map((s) => "· " + esc(s)).join("<br>") : "");
+    }
+  } catch (err) {
+    note.className = "formnote bad";
+    note.textContent = "Falló la reparación: " + err.message;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function submitIp(ev) {

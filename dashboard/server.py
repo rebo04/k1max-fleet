@@ -43,6 +43,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from fleet_inventory import load_printers, set_printer_ip, InventoryError  # noqa: E402
+from fix_moonraker import fix as fix_moonraker, ssh_key_path  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 INDEX_HTML = HERE / "index.html"
@@ -59,6 +60,91 @@ EXCLUDED_STATUSES = {"in_progress", "interrupted"}
 _history_cache = {"data": None, "at": 0.0}
 _history_lock = threading.Lock()
 HISTORY_TTL = 90  # seconds; re-fetching nine printers on every page action is rude
+
+# ---------------------- automatic Moonraker repair ---------------------
+# Moonraker dies on this fleet in a way that hides itself: Klipper keeps
+# printing, so the machine looks fine on the shop floor while silently
+# vanishing from every report. Waiting for a human to notice is exactly how
+# four printers stayed invisible for days. So the server repairs it itself.
+#
+# Guards: one attempt at a time per printer, a cooldown between attempts, and
+# it gives up after repeated failures so a genuinely absent printer (wrong IP,
+# powered off) is not retried forever. Repair never touches Klipper, so a
+# running print is unaffected.
+AUTO_FIX = True
+AUTOFIX_COOLDOWN = 300      # seconds between attempts on the same printer
+AUTOFIX_MAX_FAILURES = 3    # consecutive failures before backing off entirely
+
+_autofix = {}               # ip -> attempt bookkeeping
+_autofix_lock = threading.Lock()
+
+
+def autofix_state(ip):
+    return _autofix.setdefault(ip, {
+        "last_attempt": 0.0, "running": False, "failures": 0,
+        "last_result": None, "given_up": False,
+    })
+
+
+def maybe_autofix(name, ip):
+    """Kick off a repair in the background if this printer is due for one."""
+    if not AUTO_FIX:
+        return
+    now = time.time()
+    with _autofix_lock:
+        st = autofix_state(ip)
+        if st["running"] or st["given_up"]:
+            return
+        if now - st["last_attempt"] < AUTOFIX_COOLDOWN:
+            return
+        st["running"] = True
+        st["last_attempt"] = now
+
+    def work():
+        try:
+            res = fix_moonraker(ip)
+        except Exception as exc:  # a bug here must not take the server down
+            res = {"ok": False, "error": f"Error inesperado: {exc}", "steps": [],
+                   "hostname": None, "already_ok": False}
+
+        with _autofix_lock:
+            st = autofix_state(ip)
+            st["running"] = False
+            if res.get("ok"):
+                st["failures"] = 0
+            else:
+                st["failures"] += 1
+                if st["failures"] >= AUTOFIX_MAX_FAILURES:
+                    st["given_up"] = True
+            st["last_result"] = {
+                "ok": bool(res.get("ok")),
+                "at": time.time(),
+                "hostname": res.get("hostname"),
+                "error": res.get("error"),
+                "steps": res.get("steps", []),
+                "already_ok": bool(res.get("already_ok")),
+                "failures": st["failures"],
+                "given_up": st["given_up"],
+            }
+
+        if res.get("ok"):
+            with _history_lock:
+                _history_cache.update(data=None, at=0.0)
+            print(f"[auto-fix] {name} ({ip}): Moonraker levantado.", flush=True)
+        else:
+            print(f"[auto-fix] {name} ({ip}): FALLÓ — {res.get('error')}", flush=True)
+
+    threading.Thread(target=work, daemon=True, name=f"autofix-{ip}").start()
+
+
+def autofix_report(ip):
+    """What the page should show about repair attempts on this printer."""
+    with _autofix_lock:
+        st = _autofix.get(ip)
+        if not st:
+            return None
+        return {"running": st["running"], "given_up": st["given_up"],
+                "failures": st["failures"], "last_result": st["last_result"]}
 
 
 def moonraker(ip, path, timeout):
@@ -262,7 +348,17 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with ThreadPoolExecutor(max_workers=max(4, len(printers))) as pool:
                 statuses = list(pool.map(fetch_status, printers))
-            self._json(200, {"generated_at": time.time(), "printers": statuses})
+
+            # Anything down gets a repair attempt started in the background;
+            # the page returns immediately and picks up the result on its next
+            # poll (20 s), so nobody waits on it.
+            for s in statuses:
+                if not s["reachable"]:
+                    maybe_autofix(s["name"], s["ip"])
+                s["autofix"] = autofix_report(s["ip"])
+
+            self._json(200, {"generated_at": time.time(), "printers": statuses,
+                             "auto_fix_enabled": AUTO_FIX})
             return
 
         if path == "/api/history":
@@ -277,6 +373,40 @@ class Handler(BaseHTTPRequestHandler):
         self._send(404, "No encontrado", "text/plain; charset=utf-8")
 
     def do_POST(self):
+        if self.path == "/api/fix-moonraker":
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                ip = str(json.loads(self.rfile.read(length).decode("utf-8")).get("ip", "")).strip()
+            except Exception as exc:
+                self._json(400, {"error": f"Petición inválida: {exc}"})
+                return
+
+            # Only ever repair an address that is actually in the inventory —
+            # the page is reachable by anyone on the shop LAN, so this must not
+            # become a way to SSH into arbitrary hosts.
+            try:
+                known = {addr for _, addr in load_printers()}
+            except InventoryError as exc:
+                self._json(500, {"error": str(exc)})
+                return
+            if ip not in known:
+                self._json(400, {"error": f"{ip} no está en inventory.ini. "
+                                          f"Agrégala o corrige su IP primero."})
+                return
+
+            result = fix_moonraker(ip)
+            if result.get("ok"):
+                with _history_lock:
+                    _history_cache.update(data=None, at=0.0)
+            # A manual repair clears the automatic back-off: the operator has
+            # presumably just fixed whatever made it give up.
+            with _autofix_lock:
+                st = autofix_state(ip)
+                st["given_up"] = False
+                st["failures"] = 0 if result.get("ok") else st["failures"]
+            self._json(200, result)
+            return
+
         if self.path != "/api/printer-ip":
             self._send(404, "No encontrado", "text/plain; charset=utf-8")
             return
@@ -323,7 +453,13 @@ def main():
     ap.add_argument("--port", type=int, default=8420)
     ap.add_argument("--host", default="0.0.0.0",
                     help="0.0.0.0 (default) lets others on the LAN connect")
+    ap.add_argument("--no-auto-fix", action="store_true",
+                    help="No intentar levantar Moonraker solo cuando una impresora "
+                         "deje de responder (por defecto sí lo intenta).")
     args = ap.parse_args()
+
+    global AUTO_FIX
+    AUTO_FIX = not args.no_auto_fix
 
     if not INDEX_HTML.exists():
         print(f"FATAL: falta {INDEX_HTML}", file=sys.stderr)
@@ -343,6 +479,11 @@ def main():
     print(f"  Impresoras en inventory.ini : {len(printers)}")
     print(f"  Abre en esta Mac            : http://localhost:{args.port}")
     print(f"  Compartir en el taller      : http://{ip}:{args.port}")
+    print(f"  Auto-reparar Moonraker      : {'SÍ' if AUTO_FIX else 'no'}"
+          + ("" if AUTO_FIX else "  (--no-auto-fix)"))
+    if AUTO_FIX and not ssh_key_path().exists():
+        print(f"  AVISO: no hay llave SSH en {ssh_key_path()} —")
+        print("         la auto-reparación no podrá entrar a las impresoras.")
     print("  Ctrl+C para detener.")
     print("=" * 62)
     try:
