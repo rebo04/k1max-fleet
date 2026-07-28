@@ -198,7 +198,23 @@
 
   <div class="tiles" id="tiles"></div>
 
-  <h2>Estado en vivo <span class="hint">se actualiza solo cada 20 s</span></h2>
+  <h2>Estado en vivo
+    <span class="hint">se actualiza solo cada 20 s</span>
+    <button id="add-toggle" style="margin-left:10px">+ Agregar impresora</button>
+  </h2>
+
+  <div class="panel" id="add-panel" hidden style="margin-bottom:12px">
+    <div class="ptitle">Agregar una impresora al inventario</div>
+    <div class="psub">Se escribe en <code>inventory.ini</code>, así que los reportes
+      nocturnos y Ansible también la toman.</div>
+    <form class="ipform" id="add-form" style="max-width:560px">
+      <input name="name" autocomplete="off" placeholder="Nombre, ej. K1MAX3TELAMON" required>
+      <input name="ip" inputmode="numeric" autocomplete="off" placeholder="IP, ej. 172.36.6.50" required>
+      <button type="submit" class="primary">Agregar</button>
+    </form>
+    <div class="formnote" id="add-note"></div>
+  </div>
+
   <div class="cards" id="cards"><div class="loading">Consultando impresoras…</div></div>
 
   <h2>Producción <span class="hint" id="range-hint"></span></h2>
@@ -303,10 +319,31 @@ function renderCards() {
     const temps = (p.extruder_temp !== null || p.bed_temp !== null)
       ? `<div class="temps">Extrusor ${p.extruder_temp ?? "—"}°C · Cama ${p.bed_temp ?? "—"}°C</div>` : "";
 
-    return `<div class="card">${head}${file}${bar}${temps}</div>`;
+    // A working printer can still need its address corrected (e.g. you moved
+    // it on purpose), so the edit box is available on every card — hidden
+    // behind a link so it never competes with the status at a glance.
+    const edit = `<div style="margin-top:10px">
+        <button class="editip" data-for="${esc(p.name)}" style="font-size:12px;padding:4px 9px">
+          Cambiar IP</button>
+        <div hidden data-editbox="${esc(p.name)}">
+          <form class="ipform" data-name="${esc(p.name)}">
+            <input name="ip" inputmode="numeric" autocomplete="off"
+                   placeholder="Nueva IP" value="${esc(p.ip)}">
+            <button type="submit" class="primary">Guardar</button>
+          </form>
+          <div class="formnote" data-note="${esc(p.name)}"></div>
+        </div></div>`;
+
+    return `<div class="card">${head}${file}${bar}${temps}${edit}</div>`;
   }).join("");
 
   box.querySelectorAll(".ipform").forEach((f) => f.addEventListener("submit", submitIp));
+  box.querySelectorAll(".editip").forEach((b) => b.addEventListener("click", (ev) => {
+    const name = ev.currentTarget.dataset.for;
+    const boxEl = document.querySelector(`[data-editbox="${CSS.escape(name)}"]`);
+    boxEl.hidden = !boxEl.hidden;
+    if (!boxEl.hidden) boxEl.querySelector("input").focus();
+  }));
 }
 
 async function submitIp(ev) {
@@ -736,6 +773,53 @@ $("#toggle-table").addEventListener("click", (ev) => {
 });
 
 $("#export").addEventListener("click", exportCsv);
+
+$("#add-toggle").addEventListener("click", () => {
+  const p = $("#add-panel");
+  p.hidden = !p.hidden;
+  if (!p.hidden) p.querySelector("input[name=name]").focus();
+});
+
+$("#add-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const form = ev.currentTarget;
+  const name = form.name.value.trim();
+  const ip = form.ip.value.trim();
+  const note = $("#add-note");
+  const btn = form.querySelector("button");
+
+  note.className = "formnote";
+  note.textContent = "Guardando y probando la dirección…";
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/printer-ip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, ip }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Error desconocido");
+
+    const verb = data.action === "added" ? "Agregada" : "Actualizada";
+    if (data.status && data.status.reachable) {
+      note.className = "formnote ok";
+      note.textContent = `✓ ${verb}: ${data.status.hostname || name} responde en ${ip}.`
+        + " Guardado en inventory.ini.";
+      form.reset();
+    } else {
+      note.className = "formnote bad";
+      note.textContent = `${verb} en inventory.ini, pero ${ip} no responde: `
+        + (data.status ? data.status.error : "sin respuesta")
+        + ". Revisa la dirección y vuelve a guardarla.";
+    }
+    setTimeout(() => { loadFleet(); loadHistory(true); }, 900);
+  } catch (err) {
+    note.className = "formnote bad";
+    note.textContent = "No se pudo guardar: " + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 $("#theme").addEventListener("click", () => {
   const cur = document.documentElement.getAttribute("data-theme");

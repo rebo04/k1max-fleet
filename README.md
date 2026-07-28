@@ -103,6 +103,33 @@ ansible-playbook playbooks/ping.yml -l K1MAX5TELAMON
 ansible k1max -m shell -a "df -h /usr/data"
 ```
 
+## Running it on another machine
+
+Any PC on the shop network can host the dashboard — it does not have to be
+Arturo's MacBook. Requirements: **Python 3.8+ and nothing else.** No pip install,
+no dependencies; the server is standard library only.
+
+```bash
+git clone https://github.com/rebo04/k1max-fleet.git
+cd k1max-fleet
+python3 dashboard/server.py          # Windows: py dashboard\server.py
+```
+
+It prints the URL to share. Whoever runs it must be on the same network as the
+printers — the server is what talks to them.
+
+**Windows notes:** install Python from python.org and tick *"Add python.exe to
+PATH"*. Use `py` instead of `python3`. Allow Python through the Windows Firewall
+when prompted, or nobody else will be able to reach the dashboard.
+
+**Keep it running:** the dashboard lives only while the process is up. On a PC
+that stays on, run it from a terminal you leave open, or set it up as a service
+(Task Scheduler on Windows, a systemd unit on Linux, `launchd` on macOS).
+
+The one thing to keep in sync is `inventory.ini` — that is where the addresses
+live. If someone corrects an IP in the dashboard on machine A, commit and push it
+so machine B gets it too (`git add inventory.ini && git commit && git push`).
+
 ## Dashboard (for everyone, not just this Mac)
 
 ```bash
@@ -119,10 +146,27 @@ per day, outcomes per printer, wasted hours per printer, and the ten files that
 cost the most time. Range filter (7/30/90/all), a table view of the same numbers,
 and CSV export.
 
-**Unreachable printer → `CHECK / REPLACE IP ADDRESS`** appears on that printer's
-card with a box to type the correct address. Saving writes it straight into
-`inventory.ini`, so the nightly reports pick it up too — no second list of
-addresses to drift out of sync.
+### When a printer's IP changes
+
+DHCP moves these printers every few weeks, so the dashboard is built around
+fixing addresses by hand — quickly, from the page, with no scanning tools:
+
+- **A printer stopped responding** → its card turns red with
+  **`CHECK / REPLACE IP ADDRESS`**, the concrete reason ("Host unreachable",
+  "Connection refused — Moonraker is not running"), and a box for the new address.
+- **Any printer, any time** → *Cambiar IP* on its card. Useful when you moved a
+  machine on purpose and it is still answering on the old address.
+- **A printer that isn't listed yet** → *+ Agregar impresora* above the cards;
+  enter a name and an IP.
+
+Every one of these writes straight into `inventory.ini` and immediately probes
+the new address, telling you whether it actually answered and which printer it
+is. There is no second list of addresses anywhere — the nightly reports and
+Ansible read the same file, so fixing it here fixes it everywhere.
+
+To find a printer's current address: its touchscreen shows it under
+*Settings → Network*, and CrealityPrint's Device tab lists every printer it can
+see with the IP it is using.
 
 ### Why it needs a server instead of just opening the .html
 
