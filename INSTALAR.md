@@ -54,6 +54,13 @@ git clone https://github.com/rebo04/k1max-fleet.git
 
 Para actualizar más adelante: `git pull`
 
+> **El repositorio es privado**, así que las dos opciones piden iniciar sesión
+> con una cuenta de GitHub que tenga acceso. Con git, lo más simple es instalar
+> [GitHub CLI](https://cli.github.com/) y correr `gh auth login` una vez en esa
+> PC; después `git clone` y `git pull` funcionan sin volver a preguntar.
+>
+> Es privado porque trae la llave SSH de las impresoras dentro (paso 5).
+
 ---
 
 ## Paso 3 — Arrancarlo
@@ -99,36 +106,26 @@ Ese número cambia según la PC donde lo levantes — usa el que te imprima a ti
 
 ---
 
-## Paso 5 (opcional) — La llave SSH, para que repare Moonraker solo
+## Paso 5 — La llave SSH: ya viene incluida
 
-El dashboard funciona sin esto. Pero **sin la llave no puede levantar Moonraker
-cuando se cae**; solo te avisa que se cayó.
-
-La llave **no está en GitHub a propósito** (el repositorio es público, y subir
-una llave privada ahí sería regalar el acceso a las impresoras).
-
-Cópiala a mano desde la MacBook de Arturo, con una USB o por red:
-
-- Archivo a copiar: `~/.ssh/id_rsa_k1max`
-- Dónde ponerlo en la otra PC:
-  - Windows: `C:\Users\TU_USUARIO\.ssh\id_rsa_k1max`
-  - Linux/Mac: `~/.ssh/id_rsa_k1max`
-
-En Linux/Mac, después de copiarla:
+**No tienes que hacer nada.** La llave que abre las impresoras viene dentro del
+repositorio (`keys/id_rsa_k1max`) y se instala sola la primera vez que arrancas
+el dashboard. Verás una línea así:
 
 ```
-chmod 600 ~/.ssh/id_rsa_k1max
+[setup] Llave SSH instalada en C:\Users\tu_usuario\.ssh\id_rsa_k1max (desde el repo).
 ```
 
-En Windows además hay que activar el cliente SSH:
+Por eso **este repositorio es privado** y no puede volverse público: una llave
+privada en un repo público la levantan bots en minutos. Ver `keys/LEEME.md`.
+
+**Solo en Windows** hay que activar el cliente SSH una vez:
 **Configuración → Aplicaciones → Características opcionales → Agregar →
-Cliente OpenSSH**.
+Cliente OpenSSH**. Sin eso el dashboard funciona, pero no podrá reparar
+Moonraker.
 
-Si la pones en otra ruta, avísale al servidor con la variable
-`K1MAX_SSH_KEY`.
-
-Cuando arranques, la ventana debe decir `Auto-reparar Moonraker : SÍ` **sin**
-el aviso de que falta la llave.
+Cuando arranque, la ventana debe decir `Auto-reparar Moonraker : SÍ` **sin**
+ningún aviso debajo.
 
 ---
 

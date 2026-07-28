@@ -60,11 +60,48 @@ _IP_RE = re.compile(r"^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}"
                     r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$")
 
 
+BUNDLED_KEY = HERE.parent / "keys" / "id_rsa_k1max"
+
+
 def ssh_key_path():
+    """Locate the fleet SSH key, installing the bundled copy on first run.
+
+    Order: $K1MAX_SSH_KEY, then ~/.ssh/id_rsa_k1max, then the copy shipped in
+    this repo (keys/id_rsa_k1max).
+
+    The bundled copy cannot be used straight out of a `git clone`: git writes
+    files 0644, and OpenSSH flatly refuses a private key that other users can
+    read ("UNPROTECTED PRIVATE KEY FILE"). So it is copied into the user's own
+    ~/.ssh with 0600 the first time, which is both what ssh wants and where
+    anyone would look for it later. Returns the path to use, whether or not it
+    ended up existing — callers check .exists() and report accordingly.
+    """
     env = os.environ.get("K1MAX_SSH_KEY")
     if env:
         return Path(env).expanduser()
-    return Path.home() / ".ssh" / "id_rsa_k1max"
+
+    installed = Path.home() / ".ssh" / "id_rsa_k1max"
+    if installed.exists():
+        return installed
+
+    if BUNDLED_KEY.exists():
+        try:
+            installed.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                os.chmod(installed.parent, 0o700)
+            except OSError:
+                pass  # Windows ignores POSIX modes; the user's own dir is fine
+            installed.write_bytes(BUNDLED_KEY.read_bytes())
+            os.chmod(installed, 0o600)
+            print(f"[setup] Llave SSH instalada en {installed} (desde el repo).",
+                  flush=True)
+            return installed
+        except OSError as exc:
+            print(f"[setup] No se pudo instalar la llave en {installed}: {exc}",
+                  flush=True)
+            return BUNDLED_KEY  # try it as-is; ssh will say if perms block it
+
+    return installed
 
 
 def ssh_args(ip, key):
@@ -154,8 +191,8 @@ def fix(ip, key=None, log=None):
 
     if not key.exists():
         return {"ok": False, "ip": ip, "hostname": None, "steps": steps,
-                "error": (f"No existe la llave SSH en {key}. Cópiala a esta máquina "
-                          f"o apunta la variable K1MAX_SSH_KEY a su ubicación."),
+                "error": (f"No se encontró la llave SSH ({key}) ni la copia del "
+                          f"repositorio en {BUNDLED_KEY}. ¿Está completo el clon?"),
                 "already_ok": False}
     if shutil.which("ssh") is None:
         return {"ok": False, "ip": ip, "hostname": None, "steps": steps,
