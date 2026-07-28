@@ -1,1 +1,6 @@
 printer,job_id,filename,status,start_time,end_time,total_duration_min,print_duration_min,filament_used_g,notes
+K1MAX1TELAMON,0000DC,Palanca Liberador de tencion.STL_PETG_33m11s.gcode,completed,2026-07-18T10:04:35-06:00,2026-07-18T10:42:20-06:00,37.76,33.92,2421.43,
+K1MAX2TELAMON,000016,Palanca Liberador de tension_PETG_33m11s.gcode,completed,2026-07-18T10:08:16-06:00,2026-07-18T11:15:29-06:00,67.21,64.21,2421.43,
+K1MAX7TELAMON,00000B,Palanca Liberador de tension_PETG_33m11s.gcode,completed,2026-07-18T10:06:02-06:00,2026-07-18T11:12:09-06:00,66.12,63.15,2421.43,
+K1MAX10TELAMON,00003A,Palanca Liberador de tencion.STL_PETG_33m11s.gcode,completed,2026-07-18T10:16:23-06:00,2026-07-18T10:53:36-06:00,37.21,34.12,2424.43,
+K1MAX10TELAMON,000039,Encintado clip rectangular Maverick modificadote.STL_PETG_38m10s.gcode,cancelled,2026-07-18T08:32:08-06:00,2026-07-18T08:51:13-06:00,19.08,15.87,2241.57,time wasted = print_duration (job cancelled before completion)

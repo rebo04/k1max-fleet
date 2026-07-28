@@ -34,21 +34,10 @@ except ImportError:
     ZoneInfo = None
 
 # --------------------------------------------------------------------------
-PRINTERS = [
-    ("K1MAX1TELAMON",  "172.36.7.184"),
-    ("K1MAX2TELAMON",  "172.36.6.169"),
-    ("K1MAX3TELAMON",  "172.36.6.174"),
-    ("K1MAX4TELAMON",  "172.36.6.147"),
-    ("K1MAX5TELAMON",  "172.36.7.207"),
-    ("K1MAX6TELAMON",  "172.36.7.209"),
-    ("K1MAX7TELAMON",  "172.36.7.206"),
-    ("K1MAX8TELAMON",  "172.36.7.208"),
-    ("K1MAX9TELAMON",  "172.36.6.246"),
-    ("K1MAX10TELAMON", "172.36.7.196"),
-    ("K1MAX11TELAMON", "172.36.6.224"),
-    ("K1MAX13TELAMON", "172.36.6.94"),
-    ("K1MAX14TELAMON", "172.36.7.215"),
-]
+# Printer addresses come from ../inventory.ini (see fleet_inventory.py) —
+# never hardcode them here again. This list used to be a stale copy and it
+# silently pointed at addresses DHCP had reassigned months earlier.
+from fleet_inventory import load_printers, InventoryError  # noqa: E402
 
 LOCAL_TZ_NAME   = "America/Mexico_City"
 MOONRAKER_PORT  = 7125
@@ -142,13 +131,22 @@ def fetch_range(z):
     since  = since_dt.timestamp()
     before = min(before_dt.timestamp(), time.time())
 
+    try:
+        printers = load_printers()
+    except InventoryError as exc:
+        print(f"FATAL: {exc}", file=sys.stderr)
+        sys.exit(1)
+
     log(f"Extrayendo {RANGE_START} → {RANGE_END} desde Moonraker...")
+    log(f"Inventario: {len(printers)} impresora(s) desde inventory.ini")
     rows = []
-    for hostname, ip in PRINTERS:
+    unreachable = []
+    for hostname, ip in printers:
         log(f"  Consultando {hostname} ({ip})...")
         jobs, err = fetch_all(ip, since, before)
         if jobs is None:
             log(f"    SKIP — {err}")
+            unreachable.append(hostname)
             continue
         if err:
             log(f"    AVISO (datos parciales) — {err}")
@@ -180,6 +178,23 @@ def fetch_range(z):
             if outcome:
                 count += 1
         log(f"    {hostname}: {count} trabajos")
+
+    # Cero impresoras alcanzables no es "un rango sin trabajos": es un fallo.
+    # Salir aquí evita generar un CSV vacío que parece un resultado válido.
+    if len(unreachable) == len(printers):
+        log(f"!!! FATAL: 0/{len(printers)} impresoras alcanzables — no se escribe ningún archivo.")
+        log("!!! Todas las direcciones de inventory.ini fallaron. Causa habitual: el DHCP")
+        log("!!! movió el fleet. Re-verifica con:")
+        log("!!!   nmap -n -Pn -T4 --open -p 22,80,7125 172.36.4.0/22")
+        log("!!!   arp -a -n | grep fc:ee:28")
+        print(f"FATAL: 0/{len(printers)} impresoras alcanzables; inventory.ini está obsoleto.",
+              file=sys.stderr)
+        sys.exit(1)
+
+    if unreachable:
+        log(f"AVISO: {len(unreachable)}/{len(printers)} impresoras inalcanzables "
+            f"({', '.join(unreachable)}) — las cifras cubren solo las alcanzables.")
+
     return rows
 
 

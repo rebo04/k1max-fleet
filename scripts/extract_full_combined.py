@@ -35,21 +35,12 @@ except ImportError:
 # --------------------------------------------------------------------------
 NEW_PRINTERS = {"K1MAX5TELAMON", "K1MAX7TELAMON", "K1MAX8TELAMON"}  # full history
 
-PRINTERS = [
-    ("K1MAX1TELAMON",  "172.36.7.184"),
-    ("K1MAX2TELAMON",  "172.36.6.169"),
-    ("K1MAX3TELAMON",  "172.36.6.174"),
-    ("K1MAX4TELAMON",  "172.36.6.147"),
-    ("K1MAX5TELAMON",  "172.36.7.207"),   # ALL history
-    ("K1MAX6TELAMON",  "172.36.7.209"),
-    ("K1MAX7TELAMON",  "172.36.7.206"),   # ALL history
-    ("K1MAX8TELAMON",  "172.36.7.208"),   # ALL history
-    ("K1MAX9TELAMON",  "172.36.6.246"),
-    ("K1MAX10TELAMON", "172.36.7.196"),
-    ("K1MAX11TELAMON", "172.36.6.224"),
-    ("K1MAX13TELAMON", "172.36.6.94"),
-    ("K1MAX14TELAMON", "172.36.7.215"),
-]
+# Addresses come from ../inventory.ini (see fleet_inventory.py) — never
+# hardcode them here again. This list used to be a stale copy pointing at
+# addresses DHCP had reassigned months earlier.
+from fleet_inventory import load_printers, InventoryError  # noqa: E402
+
+PRINTERS = load_printers()
 
 LOCAL_TZ_NAME  = "America/Mexico_City"
 MOONRAKER_PORT = 7125

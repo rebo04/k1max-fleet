@@ -27,11 +27,13 @@ Design notes
   exits 0 — a degraded run (some printers down) is still a successful
   run. Only an inability to *write the output files* is treated as a
   hard failure (non-zero exit).
-- K1MAX13 / K1MAX14 do not have Moonraker installed yet (separate,
-  in-progress task). They are listed in PRINTERS below like every other
-  printer; until Moonraker shows up there they will simply show up as
-  "unreachable" in the log and contribute zero rows — no special-casing
-  needed, and no code change will be required once they come online.
+- The printer list comes from ../inventory.ini (see fleet_inventory.py),
+  which is the single place addresses are recorded. A printer that is off,
+  absent, or missing Moonraker simply logs as "unreachable" and contributes
+  zero rows — no special-casing needed, and no code change is required when
+  one comes back online; just fix its address in inventory.ini.
+- If *every* printer is unreachable the run is treated as a hard failure
+  (no output written, non-zero exit) rather than a valid empty day.
 - Status classification:
     completed                                -> completed
     cancelled                                -> cancelled
@@ -76,25 +78,14 @@ except ImportError:  # pragma: no cover - py<3.9 fallback, not expected here
     ZoneInfo = None
 
 # --------------------------------------------------------------------------
-# Fleet inventory — kept as a small hardcoded list (mirrors inventory.ini)
-# rather than parsing the .ini, since this script has no other Ansible
-# dependency and a flat list is simplest to read/maintain here.
+# Fleet inventory — read from ../inventory.ini at run time.
+#
+# This used to be a hardcoded list "mirroring" inventory.ini. It stopped
+# mirroring it: DHCP moved the fleet, inventory.ini was updated, this list
+# was not, and every nightly run quietly reached 0/13 printers and wrote a
+# header-only CSV for 42 days straight. One list, one place.
 # --------------------------------------------------------------------------
-PRINTERS = [
-    ("K1MAX1TELAMON",  "172.36.7.184"),
-    ("K1MAX2TELAMON",  "172.36.6.169"),
-    ("K1MAX3TELAMON",  "172.36.6.174"),
-    ("K1MAX4TELAMON",  "172.36.6.147"),
-    ("K1MAX5TELAMON",  "172.36.7.207"),
-    ("K1MAX6TELAMON",  "172.36.7.209"),
-    ("K1MAX7TELAMON",  "172.36.7.206"),
-    ("K1MAX8TELAMON",  "172.36.7.208"),
-    ("K1MAX9TELAMON",  "172.36.6.246"),
-    ("K1MAX10TELAMON", "172.36.7.196"),
-    ("K1MAX11TELAMON", "172.36.6.224"),
-    ("K1MAX13TELAMON", "172.36.6.94"),
-    ("K1MAX14TELAMON", "172.36.7.215"),
-]
+from fleet_inventory import load_printers, InventoryError  # noqa: E402
 
 MOONRAKER_PORT = 7125
 HTTP_TIMEOUT_SEC = 8
@@ -495,17 +486,44 @@ def main():
         log(f"=== K1 Max fleet print history extraction — date={date_str} "
             f"(window {epoch_to_local_iso(since_epoch, tz)} -> {epoch_to_local_iso(before_epoch, tz)}) ===")
 
+    try:
+        printers = load_printers()
+    except InventoryError as exc:
+        print(f"FATAL: {exc}", file=sys.stderr)
+        sys.exit(1)
+    log(f"Fleet inventory: {len(printers)} printer(s) from inventory.ini")
+
     all_rows = []
     per_printer_summaries = {}
     unreachable = []
 
-    for hostname, ip in PRINTERS:
+    for hostname, ip in printers:
         log(f"Querying {hostname} ({ip})...")
         result = process_printer(hostname, ip, since_epoch, before_epoch, tz, log, fetch_fn=fetch_fn)
         per_printer_summaries[hostname] = result
         all_rows.extend(result["rows"])
         if not result["reachable"]:
             unreachable.append(hostname)
+
+    # --- Reaching NO printer at all is a failure, not a quiet zero. ---
+    # A header-only CSV is indistinguishable from "a real day with no jobs",
+    # which is how 42 days of broken runs (2026-06-16 -> 2026-07-28) went
+    # unnoticed. Bail out before writing anything, so no misleading file is
+    # produced, and exit non-zero so launchd records a failed job.
+    if len(unreachable) == len(printers):
+        log("!!! FATAL: 0/%d printers reachable — NOT writing any output file." % len(printers))
+        log("!!! Every address in inventory.ini failed. The usual cause is a DHCP")
+        log("!!! reshuffle: re-verify with `nmap -n -Pn -T4 --open -p 22,80,7125 172.36.4.0/22`")
+        log("!!! and `arp -a -n | grep fc:ee:28`, then update inventory.ini.")
+        print("FATAL: 0/%d printers reachable; inventory.ini is likely stale." % len(printers),
+              file=sys.stderr)
+        sys.exit(1)
+
+    # A partially-degraded run still writes its data, but must not look clean.
+    if unreachable:
+        log("WARNING: %d/%d printers unreachable this run (%s) — figures below "
+            "cover only the reachable ones."
+            % (len(unreachable), len(printers), ", ".join(unreachable)))
 
     # --- Write output files. Failure to write is the one thing that should
     # make this script exit non-zero (per the spec: degraded data is fine,
@@ -537,7 +555,7 @@ def main():
 
     log("=== Fleet-wide rollup ===")
     log(f"Scope: {'ALL-TIME (full history)' if args.all else 'Date: ' + date_str}")
-    log(f"Printers reachable: {len(PRINTERS) - len(unreachable)}/{len(PRINTERS)}"
+    log(f"Printers reachable: {len(printers) - len(unreachable)}/{len(printers)}"
         + (f"  (unreachable: {', '.join(unreachable)})" if unreachable else ""))
     log(f"Completed: {total_completed}  Cancelled: {total_cancelled}  Failed: {total_failed}")
     log(f"Wasted machine time: {total_wasted} min ({round(total_wasted / 60.0, 2)} h)")
