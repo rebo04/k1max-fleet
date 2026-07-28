@@ -473,19 +473,29 @@ def main():
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     ip = lan_ip()
-    print("=" * 62)
-    print("  K1 Max Fleet Dashboard — Created by Arturo Rebolledo")
-    print("=" * 62)
-    print(f"  Impresoras en inventory.ini : {len(printers)}")
-    print(f"  Abre en esta Mac            : http://localhost:{args.port}")
-    print(f"  Compartir en el taller      : http://{ip}:{args.port}")
-    print(f"  Auto-reparar Moonraker      : {'SÍ' if AUTO_FIX else 'no'}"
-          + ("" if AUTO_FIX else "  (--no-auto-fix)"))
+
+    # flush on every line: this banner carries the URL people need, and a
+    # redirected or piped stdout is block-buffered, so without it the window
+    # can sit blank and look like nothing started.
+    lines = [
+        "=" * 62,
+        "  K1 Max Fleet Dashboard — Created by Arturo Rebolledo",
+        "=" * 62,
+        f"  Impresoras en inventory.ini : {len(printers)}",
+        f"  Abre en esta computadora    : http://localhost:{args.port}",
+        f"  Compartir en el taller      : http://{ip}:{args.port}",
+        f"  Auto-reparar Moonraker      : {'SÍ' if AUTO_FIX else 'no'}"
+        + ("" if AUTO_FIX else "  (--no-auto-fix)"),
+    ]
     if AUTO_FIX and not ssh_key_path().exists():
-        print(f"  AVISO: no hay llave SSH en {ssh_key_path()} —")
-        print("         la auto-reparación no podrá entrar a las impresoras.")
-    print("  Ctrl+C para detener.")
-    print("=" * 62)
+        lines += [
+            f"  AVISO: no hay llave SSH en {ssh_key_path()}.",
+            "         El dashboard funciona, pero NO podrá levantar Moonraker",
+            "         cuando se caiga. Ver INSTALAR.md, paso 5.",
+        ]
+    lines += ["  Ctrl+C para detener.", "=" * 62]
+    for line in lines:
+        print(line, flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
