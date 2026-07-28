@@ -103,6 +103,36 @@ ansible-playbook playbooks/ping.yml -l K1MAX5TELAMON
 ansible k1max -m shell -a "df -h /usr/data"
 ```
 
+## Dashboard (for everyone, not just this Mac)
+
+```bash
+python3 dashboard/server.py          # or double-click dashboard/iniciar-dashboard.command
+```
+
+It prints two URLs: `http://localhost:8420` for this Mac and
+`http://<lan-ip>:8420` to share with anyone on the shop network. Standard library
+only — nothing to install.
+
+What it does: live status of every printer (state, file, progress, temps, ETA),
+pulls the **complete** job history from all of them, and draws the charts — jobs
+per day, outcomes per printer, wasted hours per printer, and the ten files that
+cost the most time. Range filter (7/30/90/all), a table view of the same numbers,
+and CSV export.
+
+**Unreachable printer → `CHECK / REPLACE IP ADDRESS`** appears on that printer's
+card with a box to type the correct address. Saving writes it straight into
+`inventory.ini`, so the nightly reports pick it up too — no second list of
+addresses to drift out of sync.
+
+### Why it needs a server instead of just opening the .html
+
+A file opened from disk cannot read the printers. Moonraker's `cors_domains` here
+allows `*://localhost:*` and a few vendor hosts, but not `file://` (Origin `null`)
+and not this Mac's LAN address — so a browser on anyone else's machine would be
+blocked on every request. `server.py` fetches from Moonraker itself, where CORS
+doesn't apply, and serves the result same-origin. That is what makes the dashboard
+work for everyone **without editing moonraker.conf on nine printers**.
+
 ## Daily reporting
 
 `scripts/extract_print_history.py` runs nightly at 00:30 via launchd

@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K1 Max Fleet — Telamon de México</title>
+<style>
+  /* Palette roles. Dark values are stepped for the dark surface, not flipped. */
+  :root {
+    color-scheme: light;
+    --page:        #f9f9f7;
+    --surface-1:   #fcfcfb;
+    --text-1:      #0b0b0b;
+    --text-2:      #52514e;
+    --muted:       #898781;
+    --grid:        #e1e0d9;
+    --axis:        #c3c2b7;
+    --border:      rgba(11,11,11,0.10);
+    --series-1:    #2a78d6;
+    --good:        #0ca30c;
+    --warning:     #fab219;
+    --serious:     #ec835a;
+    --critical:    #d03b3b;
+    --good-ink:    #006300;
+    --wash:        rgba(11,11,11,0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page:      #0d0d0d;
+      --surface-1: #1a1a19;
+      --text-1:    #ffffff;
+      --text-2:    #c3c2b7;
+      --grid:      #2c2c2a;
+      --axis:      #383835;
+      --border:    rgba(255,255,255,0.10);
+      --series-1:  #3987e5;
+      --good-ink:  #0ca30c;
+      --wash:      rgba(255,255,255,0.06);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page:      #0d0d0d;
+    --surface-1: #1a1a19;
+    --text-1:    #ffffff;
+    --text-2:    #c3c2b7;
+    --grid:      #2c2c2a;
+    --axis:      #383835;
+    --border:    rgba(255,255,255,0.10);
+    --series-1:  #3987e5;
+    --good-ink:  #0ca30c;
+    --wash:      rgba(255,255,255,0.06);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0 20px 64px;
+    background: var(--page); color: var(--text-1);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+
+  header { padding: 26px 0 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: baseline; }
+  h1 { font-size: 21px; margin: 0; letter-spacing: -0.01em; }
+  h1 .sub { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 8px; }
+  .spacer { flex: 1 1 auto; }
+  h2 { font-size: 15px; margin: 30px 0 12px; letter-spacing: -0.005em; }
+  h2 .hint { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
+
+  button {
+    font: inherit; font-size: 13px; padding: 7px 13px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--surface-1);
+    color: var(--text-1); cursor: pointer;
+  }
+  button:hover { background: var(--wash); }
+  button.primary { background: var(--series-1); border-color: var(--series-1); color: #fff; }
+  button.primary:hover { filter: brightness(1.08); }
+  button[aria-pressed="true"] { background: var(--series-1); border-color: var(--series-1); color: #fff; }
+
+  .meta { color: var(--muted); font-size: 13px; }
+
+  /* ---- stat tiles ---- */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(178px, 1fr)); gap: 12px; }
+  .tile {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 11px; padding: 15px 16px;
+  }
+  .tile .label { color: var(--text-2); font-size: 12.5px; }
+  .tile .value { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; margin-top: 3px; }
+  .tile .foot { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  /* ---- printer cards ---- */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 11px; padding: 14px 15px; position: relative;
+  }
+  .card.down { border-color: var(--critical); border-width: 1.5px; }
+  .card .name { font-weight: 600; font-size: 15px; }
+  .card .ip { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid var(--border); margin-top: 9px;
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .card .line { font-size: 12.5px; color: var(--text-2); margin-top: 8px; word-break: break-word; }
+  .card .temps { font-size: 12px; color: var(--muted); margin-top: 7px; font-variant-numeric: tabular-nums; }
+
+  .bar-track { height: 7px; background: var(--wash); border-radius: 4px; margin-top: 9px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--series-1); border-radius: 4px; }
+
+  /* ---- the unreachable / replace-IP block ---- */
+  .down-msg {
+    margin-top: 10px; padding: 10px 11px; border-radius: 8px;
+    background: color-mix(in srgb, var(--critical) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--critical) 45%, transparent);
+  }
+  .down-msg .head {
+    font-weight: 700; font-size: 12.5px; color: var(--critical);
+    letter-spacing: 0.03em; display: flex; align-items: center; gap: 6px;
+  }
+  .down-msg .why { font-size: 12px; color: var(--text-2); margin-top: 5px; }
+  .ipform { display: flex; gap: 6px; margin-top: 9px; }
+  .ipform input {
+    flex: 1 1 auto; min-width: 0; font: inherit; font-size: 13px;
+    padding: 6px 9px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--page); color: var(--text-1); font-variant-numeric: tabular-nums;
+  }
+  .ipform input:focus { outline: 2px solid var(--series-1); outline-offset: -1px; }
+  .formnote { font-size: 12px; margin-top: 6px; }
+  .formnote.ok  { color: var(--good-ink); }
+  .formnote.bad { color: var(--critical); }
+
+  /* ---- charts ---- */
+  .panel {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 11px; padding: 16px 17px 12px;
+  }
+  .panel + .panel { margin-top: 12px; }
+  .panel .ptitle { font-size: 14px; font-weight: 600; }
+  .panel .psub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(430px, 1fr)); gap: 12px; }
+  .scroller { overflow-x: auto; }
+  svg { display: block; max-width: 100%; }
+  /* Inside a scroller the chart must keep its intrinsic width and scroll —
+     max-width:100% would shrink 70 days of bars into an unreadable smear. */
+  .scroller > svg { max-width: none; }
+  svg text { font: 11px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--muted); }
+  svg text.val { fill: var(--text-2); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  svg text.axis-name { fill: var(--text-2); font-size: 11.5px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 11px 0 2px; }
+  .legend .item { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); }
+  .legend .swatch { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+  .legend .ico { font-size: 11px; font-weight: 700; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-bottom: 12px; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--text-2); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tablebox { max-height: 460px; overflow: auto; border: 1px solid var(--border); border-radius: 9px; }
+
+  #tooltip {
+    position: fixed; z-index: 50; pointer-events: none; opacity: 0;
+    transition: opacity .1s; background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    font-size: 12.5px; color: var(--text-1); max-width: 320px;
+    box-shadow: 0 6px 20px rgba(0,0,0,.16);
+  }
+  #tooltip .tt-title { font-weight: 600; margin-bottom: 3px; word-break: break-word; }
+  #tooltip .tt-row { color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+  .banner {
+    border-radius: 10px; padding: 12px 14px; margin: 14px 0; font-size: 13.5px;
+    background: color-mix(in srgb, var(--critical) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--critical) 45%, transparent);
+  }
+  .banner b { color: var(--critical); }
+  .loading { color: var(--muted); padding: 22px 0; font-size: 13.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>K1 Max Fleet <span class="sub">Telamon de México</span></h1>
+    <div class="spacer"></div>
+    <span class="meta" id="stamp">Cargando…</span>
+    <button id="theme" title="Cambiar tema">◐ Tema</button>
+    <button id="refresh" class="primary">↻ Actualizar</button>
+  </header>
+
+  <div id="banner-area"></div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <h2>Estado en vivo <span class="hint">se actualiza solo cada 20 s</span></h2>
+  <div class="cards" id="cards"><div class="loading">Consultando impresoras…</div></div>
+
+  <h2>Producción <span class="hint" id="range-hint"></span></h2>
+  <div class="controls" id="controls">
+    <span class="meta">Rango:</span>
+    <button data-days="7">7 días</button>
+    <button data-days="30" aria-pressed="true">30 días</button>
+    <button data-days="90">90 días</button>
+    <button data-days="0">Todo</button>
+    <div class="spacer"></div>
+    <button id="toggle-table" aria-pressed="false">Ver tabla</button>
+    <button id="export">⇩ Exportar CSV</button>
+  </div>
+
+  <div id="charts"><div class="loading">Extrayendo historial completo de las impresoras…</div></div>
+
+  <div id="table-wrap" hidden>
+    <h2>Tabla de datos <span class="hint">los mismos números de las gráficas</span></h2>
+    <div class="tablebox"><table id="datatable"></table></div>
+  </div>
+
+  <p class="meta" style="margin-top:34px">
+    Created by Arturo Rebolledo · las direcciones viven en <code>inventory.ini</code>;
+    corregir una aquí la escribe en ese archivo.
+  </p>
+</div>
+
+<div id="tooltip" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* ---------------------------------------------------------------
+   Outcome colors use the reserved status palette. They always ship
+   with an icon AND a text label (legend + direct labels + the table
+   view), never color alone — warning yellow sits under 3:1 on the
+   light surface, so the icon/label pairing is what carries meaning.
+   --------------------------------------------------------------- */
+const OUTCOME = {
+  completed: { label: "Completadas", color: "var(--good)",     icon: "✓" },
+  cancelled: { label: "Canceladas",  color: "var(--warning)",  icon: "⊘" },
+  failed:    { label: "Fallidas",    color: "var(--critical)", icon: "✕" },
+};
+const ORDER = ["completed", "cancelled", "failed"];
+
+const state = { fleet: null, history: null, days: 30, showTable: false };
+
+const $  = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const n1 = (v) => (Math.round(v * 10) / 10).toLocaleString("es-MX");
+const n0 = (v) => Math.round(v).toLocaleString("es-MX");
+const hrs = (min) => n1(min / 60);
+
+/* ============================ live status ============================ */
+
+function stateVisual(p) {
+  if (!p.reachable) return { text: "SIN CONEXIÓN", color: "var(--critical)", icon: "✕" };
+  switch (p.state) {
+    case "printing":  return { text: "Imprimiendo", color: "var(--good)",     icon: "▶" };
+    case "paused":    return { text: "En pausa",    color: "var(--warning)",  icon: "❚❚" };
+    case "error":     return { text: "Error",       color: "var(--critical)", icon: "✕" };
+    case "complete":  return { text: "Terminada",   color: "var(--series-1)", icon: "✓" };
+    case "cancelled": return { text: "Cancelada",   color: "var(--serious)",  icon: "⊘" };
+    default:          return { text: "En espera",   color: "var(--muted)",    icon: "•" };
+  }
+}
+
+function renderCards() {
+  const box = $("#cards");
+  if (!state.fleet) return;
+  const ps = state.fleet.printers;
+
+  box.innerHTML = ps.map((p) => {
+    const v = stateVisual(p);
+    const head = `<div class="name">${esc(p.name)}</div>
+                  <div class="ip">${esc(p.ip)}</div>
+                  <div class="pill"><span class="dot" style="background:${v.color}"></span>
+                    <span aria-hidden="true">${v.icon}</span> ${esc(v.text)}</div>`;
+
+    if (!p.reachable) {
+      // The operator-facing instruction, exactly as asked for.
+      return `<div class="card down">${head}
+        <div class="down-msg">
+          <div class="head"><span aria-hidden="true">⚠</span> CHECK / REPLACE IP ADDRESS</div>
+          <div class="why">${esc(p.error || "No respondió")}</div>
+          <form class="ipform" data-name="${esc(p.name)}">
+            <input name="ip" inputmode="numeric" autocomplete="off"
+                   placeholder="Nueva IP, ej. 172.36.6.11" value="">
+            <button type="submit" class="primary">Guardar</button>
+          </form>
+          <div class="formnote" data-note="${esc(p.name)}"></div>
+        </div></div>`;
+    }
+
+    const file = p.filename
+      ? `<div class="line">${esc(p.filename)}</div>` : "";
+    const bar = (p.progress !== null && p.state === "printing")
+      ? `<div class="bar-track"><div class="bar-fill" style="width:${Math.max(0, Math.min(100, p.progress))}%"></div></div>
+         <div class="temps">${n1(p.progress)}% · ${p.remaining_min !== null ? "faltan ~" + n0(p.remaining_min) + " min" : "—"}</div>`
+      : "";
+    const temps = (p.extruder_temp !== null || p.bed_temp !== null)
+      ? `<div class="temps">Extrusor ${p.extruder_temp ?? "—"}°C · Cama ${p.bed_temp ?? "—"}°C</div>` : "";
+
+    return `<div class="card">${head}${file}${bar}${temps}</div>`;
+  }).join("");
+
+  box.querySelectorAll(".ipform").forEach((f) => f.addEventListener("submit", submitIp));
+}
+
+async function submitIp(ev) {
+  ev.preventDefault();
+  const form = ev.currentTarget;
+  const name = form.dataset.name;
+  const ip = form.querySelector("input[name=ip]").value.trim();
+  const note = document.querySelector(`[data-note="${CSS.escape(name)}"]`);
+  const btn = form.querySelector("button");
+
+  note.className = "formnote";
+  note.textContent = "Guardando y probando la dirección…";
+  btn.disabled = true;
+
+  try {
+    const res = await fetch("/api/printer-ip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, ip }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Error desconocido");
+
+    if (data.status && data.status.reachable) {
+      note.className = "formnote ok";
+      note.textContent = `✓ ${data.status.hostname || name} responde en ${ip}. Guardado en inventory.ini.`;
+      setTimeout(() => { loadFleet(); loadHistory(true); }, 900);
+    } else {
+      note.className = "formnote bad";
+      note.textContent = `Guardado en inventory.ini, pero ${ip} tampoco responde: `
+        + (data.status ? data.status.error : "sin respuesta");
+    }
+  } catch (err) {
+    note.className = "formnote bad";
+    note.textContent = "No se pudo guardar: " + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ============================== tiles =============================== */
+
+function renderTiles() {
+  const t = $("#tiles");
+  if (!state.fleet) return;
+
+  const ps = state.fleet.printers;
+  const online = ps.filter((p) => p.reachable).length;
+  const printing = ps.filter((p) => p.reachable && p.state === "printing").length;
+  const down = ps.length - online;
+
+  let jobsTile = "", rateTile = "", wasteTile = "";
+  if (state.history) {
+    const rows = jobsInRange();
+    const c = rows.filter((r) => r.status === "completed").length;
+    const bad = rows.length - c;
+    const rate = rows.length ? (c / rows.length) * 100 : 0;
+    const wasted = rows.filter((r) => r.status !== "completed")
+                       .reduce((s, r) => s + r.print_min, 0);
+    jobsTile = tile("Trabajos en el rango", n0(rows.length), `${n0(c)} buenas · ${n0(bad)} perdidas`);
+    rateTile = tile("Tasa de éxito", n1(rate) + "%", "completadas / total");
+    wasteTile = tile("Tiempo desperdiciado", hrs(wasted) + " h", "máquina ocupada sin pieza útil");
+  }
+
+  t.innerHTML =
+    tile("Impresoras en línea", `${online}/${ps.length}`,
+         down ? `${down} sin conexión — revisar IP` : "todas responden") +
+    tile("Imprimiendo ahora", String(printing), "trabajos activos") +
+    jobsTile + rateTile + wasteTile;
+}
+
+const tile = (label, value, foot) =>
+  `<div class="tile"><div class="label">${esc(label)}</div>
+   <div class="value">${esc(value)}</div><div class="foot">${esc(foot)}</div></div>`;
+
+/* ============================== charts ============================== */
+
+function jobsInRange() {
+  if (!state.history) return [];
+  const jobs = state.history.jobs;
+  if (!state.days) return jobs;
+  const cutoff = Date.now() / 1000 - state.days * 86400;
+  return jobs.filter((j) => j.end >= cutoff);
+}
+
+const tip = $("#tooltip");
+function showTip(ev, html) {
+  tip.innerHTML = html;
+  tip.style.opacity = "1";
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = ev.clientY - h - pad;
+  tip.style.left = x + "px";
+  tip.style.top = y + "px";
+}
+const hideTip = () => { tip.style.opacity = "0"; };
+
+/** Attach hover to marks after they're in the DOM. */
+function wireTips(root) {
+  root.querySelectorAll("[data-tip]").forEach((el) => {
+    el.addEventListener("mousemove", (e) => showTip(e, el.dataset.tip));
+    el.addEventListener("mouseleave", hideTip);
+  });
+}
+
+function legendHTML(keys) {
+  return `<div class="legend">` + keys.map((k) => {
+    const o = OUTCOME[k];
+    return `<span class="item"><span class="swatch" style="background:${o.color}"></span>
+            <span class="ico" aria-hidden="true">${o.icon}</span>${o.label}</span>`;
+  }).join("") + `</div>`;
+}
+
+/* --- daily stacked bars: outcomes over time --- */
+function chartDaily(rows) {
+  const byDay = new Map();
+  rows.forEach((r) => {
+    const d = new Date(r.end * 1000);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (!byDay.has(key)) byDay.set(key, { completed: 0, cancelled: 0, failed: 0 });
+    byDay.get(key)[r.status]++;
+  });
+  const days = [...byDay.keys()].sort();
+  if (!days.length) return `<div class="panel"><div class="ptitle">Trabajos por día</div>
+                            <div class="psub">Sin datos en este rango.</div></div>`;
+
+  const W = Math.max(680, days.length * 26 + 70), H = 260;
+  const L = 46, R = 12, T = 14, B = 46;
+  const iw = W - L - R, ih = H - T - B;
+  const max = Math.max(...days.map((d) => {
+    const v = byDay.get(d); return v.completed + v.cancelled + v.failed;
+  }), 1);
+  const bw = Math.min(22, iw / days.length - 5);
+  const y = (v) => T + ih - (v / max) * ih;
+
+  let g = "";
+  const ticks = 4;
+  for (let i = 0; i <= ticks; i++) {
+    const v = (max / ticks) * i, yy = y(v);
+    g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--grid)" stroke-width="1"/>
+          <text x="${L - 7}" y="${yy + 3.5}" text-anchor="end">${n0(v)}</text>`;
+  }
+
+  let bars = "";
+  days.forEach((d, i) => {
+    const v = byDay.get(d);
+    const x = L + (iw / days.length) * i + (iw / days.length - bw) / 2;
+    let acc = 0;
+    // Draw bottom-up; 2px surface gap between segments keeps them legible.
+    ORDER.forEach((k) => {
+      const cnt = v[k];
+      if (!cnt) return;
+      const hSeg = (cnt / max) * ih;
+      const yTop = T + ih - ((acc + cnt) / max) * ih;
+      const drawH = Math.max(1, hSeg - 2);
+      const label = new Date(d + "T12:00:00").toLocaleDateString("es-MX",
+                    { weekday: "short", day: "numeric", month: "short" });
+      bars += `<rect x="${x}" y="${yTop}" width="${bw}" height="${drawH}" rx="3"
+                 fill="${OUTCOME[k].color}"
+                 data-tip="<div class='tt-title'>${label}</div>
+                   <div class='tt-row'>${OUTCOME[k].icon} ${OUTCOME[k].label}: <b>${cnt}</b></div>
+                   <div class='tt-row'>Total del día: ${v.completed + v.cancelled + v.failed}</div>"/>`;
+      acc += cnt;
+    });
+    const every = Math.ceil(days.length / 14);
+    if (i % every === 0) {
+      const dd = new Date(d + "T12:00:00");
+      bars += `<text x="${x + bw / 2}" y="${H - B + 16}" text-anchor="middle">${dd.getDate()}/${dd.getMonth() + 1}</text>`;
+    }
+  });
+
+  return `<div class="panel">
+    <div class="ptitle">Trabajos por día</div>
+    <div class="psub">Cada barra es un día; los segmentos apilados son el resultado de cada trabajo.</div>
+    ${legendHTML(ORDER)}
+    <div class="scroller"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img"
+      aria-label="Trabajos por día divididos en completadas, canceladas y fallidas">
+      ${g}${bars}
+      <line x1="${L}" x2="${W - R}" y1="${T + ih}" y2="${T + ih}" stroke="var(--axis)" stroke-width="1"/>
+    </svg></div></div>`;
+}
+
+/* --- per-printer horizontal stacked bars --- */
+function chartPerPrinter(rows) {
+  const by = new Map();
+  rows.forEach((r) => {
+    if (!by.has(r.printer)) by.set(r.printer, { completed: 0, cancelled: 0, failed: 0 });
+    by.get(r.printer)[r.status]++;
+  });
+  const names = [...by.keys()].sort((a, b) => {
+    const s = (m) => m.completed + m.cancelled + m.failed;
+    return s(by.get(b)) - s(by.get(a));
+  });
+  if (!names.length) return "";
+
+  const rowH = 30, L = 132, R = 54, T = 8;
+  const W = 640, H = T + names.length * rowH + 10;
+  const iw = W - L - R;
+  const max = Math.max(...names.map((k) => {
+    const v = by.get(k); return v.completed + v.cancelled + v.failed;
+  }), 1);
+
+  let out = "";
+  names.forEach((name, i) => {
+    const v = by.get(name);
+    const total = v.completed + v.cancelled + v.failed;
+    const yTop = T + i * rowH + 5;
+    const bh = 17;
+    let x = L;
+    out += `<text x="${L - 9}" y="${yTop + bh / 2 + 4}" text-anchor="end" class="axis-name">${esc(name.replace("TELAMON", ""))}</text>`;
+    ORDER.forEach((k) => {
+      const cnt = v[k];
+      if (!cnt) return;
+      const w = (cnt / max) * iw;
+      const pct = ((cnt / total) * 100).toFixed(0);
+      out += `<rect x="${x}" y="${yTop}" width="${Math.max(1, w - 2)}" height="${bh}" rx="3"
+               fill="${OUTCOME[k].color}"
+               data-tip="<div class='tt-title'>${esc(name)}</div>
+                 <div class='tt-row'>${OUTCOME[k].icon} ${OUTCOME[k].label}: <b>${cnt}</b> (${pct}%)</div>
+                 <div class='tt-row'>Total: ${total}</div>"/>`;
+      x += w;
+    });
+    // Direct label at the end of each bar — identity never rests on color.
+    out += `<text class="val" x="${x + 7}" y="${yTop + bh / 2 + 4}">${total}</text>`;
+  });
+
+  return `<div class="panel">
+    <div class="ptitle">Trabajos por impresora</div>
+    <div class="psub">Ordenadas por volumen. El número al final es el total de trabajos.</div>
+    ${legendHTML(ORDER)}
+    <div class="scroller"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img"
+      aria-label="Trabajos por impresora divididos por resultado">${out}</svg></div></div>`;
+}
+
+/* --- single-series bars: wasted hours per printer --- */
+function chartWasted(rows) {
+  const by = new Map();
+  rows.forEach((r) => {
+    if (r.status === "completed") return;
+    by.set(r.printer, (by.get(r.printer) || 0) + r.print_min);
+  });
+  const items = [...by.entries()].sort((a, b) => b[1] - a[1]);
+  if (!items.length) return `<div class="panel"><div class="ptitle">Tiempo desperdiciado</div>
+    <div class="psub">Ningún trabajo perdido en este rango. </div></div>`;
+
+  const rowH = 28, L = 132, R = 62, T = 8;
+  const W = 640, H = T + items.length * rowH + 10;
+  const iw = W - L - R;
+  const max = Math.max(...items.map((i) => i[1]), 1);
+
+  let out = "";
+  items.forEach(([name, min], i) => {
+    const yTop = T + i * rowH + 5, bh = 16;
+    const w = (min / max) * iw;
+    out += `<text x="${L - 9}" y="${yTop + bh / 2 + 4}" text-anchor="end" class="axis-name">${esc(name.replace("TELAMON", ""))}</text>
+            <rect x="${L}" y="${yTop}" width="${Math.max(1, w)}" height="${bh}" rx="3" fill="var(--series-1)"
+              data-tip="<div class='tt-title'>${esc(name)}</div>
+                <div class='tt-row'>Desperdiciado: <b>${hrs(min)} h</b></div>
+                <div class='tt-row'>(${n0(min)} minutos de máquina sin pieza útil)</div>"/>
+            <text class="val" x="${L + w + 7}" y="${yTop + bh / 2 + 4}">${hrs(min)} h</text>`;
+  });
+
+  return `<div class="panel">
+    <div class="ptitle">Tiempo desperdiciado por impresora</div>
+    <div class="psub">Horas de máquina en trabajos cancelados o fallidos. Una sola serie: el eje ya identifica cada impresora.</div>
+    <div class="scroller"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img"
+      aria-label="Horas desperdiciadas por impresora">${out}</svg></div></div>`;
+}
+
+/* --- top problem files --- */
+function chartFiles(rows) {
+  const by = new Map();
+  rows.forEach((r) => {
+    if (r.status === "completed") return;
+    const cur = by.get(r.filename) || { min: 0, n: 0 };
+    cur.min += r.print_min; cur.n++;
+    by.set(r.filename, cur);
+  });
+  const items = [...by.entries()].sort((a, b) => b[1].min - a[1].min).slice(0, 10);
+  if (!items.length) return "";
+
+  const rowH = 30, L = 250, R = 62, T = 8;
+  const W = 780, H = T + items.length * rowH + 10;
+  const iw = W - L - R;
+  const max = Math.max(...items.map((i) => i[1].min), 1);
+
+  let out = "";
+  items.forEach(([file, v], i) => {
+    const yTop = T + i * rowH + 6, bh = 16;
+    const w = (v.min / max) * iw;
+    const short = file.length > 36 ? file.slice(0, 34) + "…" : file;
+    out += `<text x="${L - 9}" y="${yTop + bh / 2 + 4}" text-anchor="end" class="axis-name">${esc(short)}</text>
+            <rect x="${L}" y="${yTop}" width="${Math.max(1, w)}" height="${bh}" rx="3" fill="var(--series-1)"
+              data-tip="<div class='tt-title'>${esc(file)}</div>
+                <div class='tt-row'>Desperdiciado: <b>${hrs(v.min)} h</b></div>
+                <div class='tt-row'>Trabajos perdidos: ${v.n}</div>"/>
+            <text class="val" x="${L + w + 7}" y="${yTop + bh / 2 + 4}">${hrs(v.min)} h</text>`;
+  });
+
+  return `<div class="panel">
+    <div class="ptitle">Archivos que más tiempo cuestan</div>
+    <div class="psub">Top 10 por horas perdidas en cancelaciones y fallos — por dónde empezar a corregir.</div>
+    <div class="scroller"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img"
+      aria-label="Diez archivos con más horas desperdiciadas">${out}</svg></div></div>`;
+}
+
+function renderCharts() {
+  const box = $("#charts");
+  if (!state.history) return;
+  const rows = jobsInRange();
+
+  $("#range-hint").textContent = state.days
+    ? `últimos ${state.days} días · ${n0(rows.length)} trabajos`
+    : `historial completo · ${n0(rows.length)} trabajos`;
+
+  if (!rows.length) {
+    box.innerHTML = `<div class="panel"><div class="ptitle">Sin trabajos en este rango</div>
+      <div class="psub">Prueba un rango más amplio. Moonraker rota su historial, así que las
+      impresoras no guardan todo indefinidamente.</div></div>`;
+    return;
+  }
+
+  box.innerHTML = chartDaily(rows)
+    + `<div class="grid2" style="margin-top:12px">${chartPerPrinter(rows)}${chartWasted(rows)}</div>`
+    + `<div style="margin-top:12px">${chartFiles(rows)}</div>`;
+  wireTips(box);
+  renderTable(rows);
+}
+
+/* =============================== table =============================== */
+
+function renderTable(rows) {
+  const t = $("#datatable");
+  const head = `<thead><tr><th>Impresora</th><th>Archivo</th><th>Resultado</th>
+    <th>Fin</th><th class="num">Impresión (min)</th><th class="num">Filamento (g)</th></tr></thead>`;
+  const body = rows.slice().reverse().slice(0, 1200).map((r) => {
+    const o = OUTCOME[r.status];
+    const d = new Date(r.end * 1000);
+    return `<tr><td>${esc(r.printer)}</td><td>${esc(r.filename)}</td>
+      <td><span aria-hidden="true">${o.icon}</span> ${o.label}</td>
+      <td>${d.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })}</td>
+      <td class="num">${n1(r.print_min)}</td><td class="num">${n1(r.filament_g)}</td></tr>`;
+  }).join("");
+  t.innerHTML = head + `<tbody>${body}</tbody>`;
+}
+
+function exportCsv() {
+  const rows = jobsInRange();
+  if (!rows.length) return;
+  const head = ["printer", "filename", "status", "end_iso", "print_min", "total_min", "filament_g"];
+  const lines = [head.join(",")].concat(rows.map((r) => [
+    r.printer,
+    `"${String(r.filename).replace(/"/g, '""')}"`,
+    r.status,
+    new Date(r.end * 1000).toISOString(),
+    r.print_min, r.total_min, r.filament_g,
+  ].join(",")));
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `k1max_fleet_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* =============================== data =============================== */
+
+function banner(html) { $("#banner-area").innerHTML = html ? `<div class="banner">${html}</div>` : ""; }
+
+async function loadFleet() {
+  try {
+    const res = await fetch("/api/fleet");
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "error");
+    state.fleet = data;
+    $("#stamp").textContent = "Actualizado " + new Date().toLocaleTimeString("es-MX");
+    renderCards();
+    renderTiles();
+
+    const down = data.printers.filter((p) => !p.reachable);
+    banner(down.length
+      ? `<b>${down.length} impresora${down.length > 1 ? "s" : ""} sin conexión:</b>
+         ${down.map((p) => esc(p.name)).join(", ")} — usa el recuadro
+         <b>CHECK / REPLACE IP ADDRESS</b> en su tarjeta para capturar la dirección correcta.
+         Se guarda en <code>inventory.ini</code> y la usan también los reportes nocturnos.`
+      : "");
+  } catch (err) {
+    banner(`<b>No se pudo consultar el fleet:</b> ${esc(err.message)}`);
+  }
+}
+
+async function loadHistory(force) {
+  try {
+    const res = await fetch("/api/history" + (force ? "?force=1" : ""));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "error");
+    state.history = data;
+    renderCharts();
+    renderTiles();
+  } catch (err) {
+    $("#charts").innerHTML = `<div class="banner"><b>No se pudo extraer el historial:</b> ${esc(err.message)}</div>`;
+  }
+}
+
+/* =============================== wiring ============================== */
+
+$("#refresh").addEventListener("click", () => {
+  $("#stamp").textContent = "Actualizando…";
+  loadFleet(); loadHistory(true);
+});
+
+$("#controls").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-days]");
+  if (!b) return;
+  state.days = Number(b.dataset.days);
+  $("#controls").querySelectorAll("button[data-days]")
+    .forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  renderCharts(); renderTiles();
+});
+
+$("#toggle-table").addEventListener("click", (ev) => {
+  state.showTable = !state.showTable;
+  $("#table-wrap").hidden = !state.showTable;
+  ev.currentTarget.setAttribute("aria-pressed", String(state.showTable));
+  ev.currentTarget.textContent = state.showTable ? "Ocultar tabla" : "Ver tabla";
+});
+
+$("#export").addEventListener("click", exportCsv);
+
+$("#theme").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const dark = cur ? cur === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
+});
+
+loadFleet();
+loadHistory(false);
+setInterval(loadFleet, 20000);        // live status
+setInterval(() => loadHistory(false), 300000);  // history is cached server-side
+</script>
+</body>
+</html>
