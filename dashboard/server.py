@@ -471,7 +471,30 @@ def main():
         print(f"FATAL: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    # If the chosen port is taken (another dashboard already running, or some
+    # unrelated program), walk up to the next free one instead of dying with a
+    # Python traceback — that stack trace is exactly what makes someone on the
+    # shop floor give up.
+    server = None
+    port = args.port
+    for offset in range(20):
+        try:
+            server = ThreadingHTTPServer((args.host, port), Handler)
+            break
+        except OSError as exc:
+            if exc.errno not in (48, 98, 10048):  # EADDRINUSE on mac/linux/win
+                print(f"FATAL: no se pudo abrir el puerto {port}: {exc}", file=sys.stderr)
+                sys.exit(1)
+            if offset == 0:
+                print(f"  El puerto {port} está ocupado; buscando otro…", flush=True)
+            port += 1
+    if server is None:
+        print(f"FATAL: no hay puertos libres entre {args.port} y {port}.", file=sys.stderr)
+        sys.exit(1)
+    if port != args.port:
+        print(f"  Usando el puerto {port} en vez de {args.port}.", flush=True)
+
+    args.port = port
     ip = lan_ip()
 
     # flush on every line: this banner carries the URL people need, and a
