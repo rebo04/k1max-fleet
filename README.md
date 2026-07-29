@@ -106,12 +106,27 @@ ansible k1max -m shell -a "df -h /usr/data"
 ## Running it on another machine
 
 Any PC on the shop network can host the dashboard — it does not have to be
-Arturo's MacBook. Requirements: **Python 3.8+ and nothing else.** No pip install,
-no dependencies; the server is standard library only.
+Arturo's MacBook. **One command does everything**: installs Python/Git/gh/OpenSSH
+if missing, signs into GitHub once, clones, and starts the server.
+
+**Windows** (PowerShell):
+
+```powershell
+irm https://gist.githubusercontent.com/rebo04/518fd51fb74caec420f962d0d8d18be5/raw/instalar.ps1 | iex
+```
+
+**Mac / Linux**:
 
 ```bash
-git clone https://github.com/rebo04/k1max-fleet.git
-cd k1max-fleet
+curl -fsSL https://gist.githubusercontent.com/rebo04/518fd51fb74caec420f962d0d8d18be5/raw/instalar.sh | bash
+```
+
+Safe to re-run — it updates instead of reinstalling. Full walkthrough and a
+troubleshooting table in [INSTALAR.md](INSTALAR.md).
+
+Already cloned? Then just:
+
+```bash
 python3 dashboard/server.py          # Windows: py dashboard\server.py
 ```
 

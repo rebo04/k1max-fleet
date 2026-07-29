@@ -2,7 +2,7 @@
 # Created by Arturo Rebolledo
 #
 # Uso (PowerShell, no CMD):
-#     irm https://<url-del-gist>/instalar.ps1 | iex
+#     irm https://gist.githubusercontent.com/rebo04/518fd51fb74caec420f962d0d8d18be5/raw/instalar.ps1 | iex
 # o si ya tienes el archivo:
 #     powershell -ExecutionPolicy Bypass -File instalar.ps1
 #

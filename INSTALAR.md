@@ -2,6 +2,41 @@
 
 Created by Arturo Rebolledo
 
+---
+
+## LO RÁPIDO: un solo comando
+
+**Windows** — abre **PowerShell** (tecla Windows, escribe `powershell`, Enter) y pega:
+
+```powershell
+irm https://gist.githubusercontent.com/rebo04/518fd51fb74caec420f962d0d8d18be5/raw/instalar.ps1 | iex
+```
+
+**Mac o Linux** — abre la Terminal y pega:
+
+```bash
+curl -fsSL https://gist.githubusercontent.com/rebo04/518fd51fb74caec420f962d0d8d18be5/raw/instalar.sh | bash
+```
+
+Eso instala lo que falte (Python, Git, GitHub CLI, cliente SSH), te pide iniciar
+sesión en GitHub **una sola vez**, descarga el proyecto y levanta el dashboard.
+Al final imprime la dirección para compartir en el taller.
+
+Lo único que tienes que hacer tú es el login de GitHub cuando se abra el
+navegador: elige **GitHub.com → HTTPS → Login with a web browser**.
+
+Se puede volver a correr las veces que quieras: lo que ya está instalado lo deja
+como está y solo actualiza el proyecto.
+
+> Si Windows bloquea el script por la política de ejecución, corre esto antes:
+> `Set-ExecutionPolicy -Scope Process Bypass -Force`
+
+---
+
+## Lo mismo, pero paso a paso
+
+Por si algo falla y quieres hacerlo a mano.
+
 El dashboard corre en **una sola PC** y todos los demás lo abren desde su
 navegador. Esa PC tiene que estar:
 

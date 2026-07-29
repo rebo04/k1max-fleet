@@ -3,7 +3,7 @@
 # Created by Arturo Rebolledo
 #
 # Uso:
-#     curl -fsSL https://<url-del-gist>/instalar.sh | bash
+#     curl -fsSL https://gist.githubusercontent.com/rebo04/518fd51fb74caec420f962d0d8d18be5/raw/instalar.sh | bash
 # o si ya tienes el archivo:
 #     bash instalar.sh
 #
