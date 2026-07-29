@@ -118,7 +118,7 @@ irm https://gist.githubusercontent.com/rebo04/518fd51fb74caec420f962d0d8d18be5/r
 **Mac / Linux**:
 
 ```bash
-curl -fsSL https://gist.githubusercontent.com/rebo04/518fd51fb74caec420f962d0d8d18be5/raw/instalar.sh | bash
+curl -fsSL https://gist.githubusercontent.com/rebo04/518fd51fb74caec420f962d0d8d18be5/raw/instalar.sh -o /tmp/k1max.sh && bash /tmp/k1max.sh
 ```
 
 Safe to re-run — it updates instead of reinstalling. Full walkthrough and a

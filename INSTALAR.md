@@ -15,7 +15,7 @@ irm https://gist.githubusercontent.com/rebo04/518fd51fb74caec420f962d0d8d18be5/r
 **Mac o Linux** — abre la Terminal y pega:
 
 ```bash
-curl -fsSL https://gist.githubusercontent.com/rebo04/518fd51fb74caec420f962d0d8d18be5/raw/instalar.sh | bash
+curl -fsSL https://gist.githubusercontent.com/rebo04/518fd51fb74caec420f962d0d8d18be5/raw/instalar.sh -o /tmp/k1max.sh && bash /tmp/k1max.sh
 ```
 
 Eso instala lo que falte (Python, Git, GitHub CLI, cliente SSH), te pide iniciar
@@ -217,8 +217,10 @@ sudo systemctl status k1max-dashboard
 | `py no se reconoce como comando` | Python no quedó en el PATH. Reinstálalo marcando *"Add python.exe to PATH"*. |
 | La página abre en esa PC pero no desde otras | El Firewall está bloqueando. Permite Python en la red privada. |
 | Todas las impresoras salen en rojo | Esa PC no está en la red de las impresoras. Verifica que su IP empiece con `172.36.` |
-| Una sola sale en rojo | Le cambió la IP (córrígela con **Cambiar IP** en su tarjeta) o se le cayó Moonraker (lo repara solo si copiaste la llave SSH). |
-| `Address already in use` | Ya hay un dashboard corriendo, o el puerto está ocupado. Usa otro: `py dashboard\server.py --port 9000` |
+| Una sola sale en rojo | Le cambió la IP (córrígela con **Cambiar IP** en su tarjeta) o se le cayó Moonraker (lo repara solo). |
+| `Address already in use` | Ya no pasa: el servidor busca solo el siguiente puerto libre y te dice cuál usó. |
+| `E: Unable to locate package gh` | GitHub CLI no está en los repos de Debian/Ubuntu/Kali. El instalador ya agrega el repositorio oficial solo; si lo haces a mano, sigue <https://cli.github.com>. |
+| El login de GitHub no acepta lo que tecleas | Mandaste el script por una tubería (`\| bash`). Descárgalo primero con `-o /tmp/k1max.sh` y córrelo con `bash /tmp/k1max.sh`. |
 
 ---
 
